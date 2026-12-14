@@ -1,8 +1,23 @@
 @echo off
+setlocal
 rem KJ Fit Studio 제거
+tasklist /FI "IMAGENAME eq EXCEL.EXE" | find /I "EXCEL.EXE" >nul && (
+  echo 엑셀을 모두 닫은 뒤 다시 실행해 주세요.
+  pause
+  exit /b 1
+)
 if exist "C:\KJAddin\kj-fit.xml" del /F /Q "C:\KJAddin\kj-fit.xml"
-reg delete "HKCU\Software\Microsoft\Office\16.0\WEF\Developer" /v "736df26d-b173-4923-aeb6-286f5dd6fb2c" /f >nul 2>&1
-if not exist "C:\KJAddin\*.xml" reg delete "HKCU\Software\Microsoft\Office\16.0\WEF\TrustedCatalogs\{4B7E2C1A-9D3F-4A6B-8E21-5C0D7F3A9B44}" /f >nul 2>&1
-echo 제거 완료. 엑셀를 다시 실행하면 탭이 사라집니다.
-echo (공유 폴더 C:\KJAddin 은 남겨 둡니다. 필요 없으면 직접 지우세요.)
+if exist "C:\KJAddin\*.xml" goto keep
+rem 남은 KJ 애드인이 없으면 카탈로그 등록과 공유를 해제한다
+reg delete "HKCU\Software\Microsoft\Office\16.0\WEF\TrustedCatalogs\{4B7E2C1A-9D3F-4A6B-8E21-5C0D7F3A9B44}" /f >nul 2>&1
+dir "\\%COMPUTERNAME%\KJAddin" >nul 2>&1 || goto done
+echo 공유 폴더 KJAddin 을 해제합니다. 확인 창이 뜨면 [예]를 눌러 주세요.
+powershell -NoProfile -Command "Start-Process cmd -Verb RunAs -Wait -ArgumentList '/c net share KJAddin /delete /y'"
+goto done
+:keep
+echo 다른 KJ 애드인이 남아 있어 공유 폴더와 카탈로그 등록은 그대로 둡니다.
+:done
+echo.
+echo 제거 완료. 엑셀을 다시 실행하면 [KJ Fit] 탭이 사라집니다.
+echo C:\KJAddin 폴더는 남겨 둡니다. 필요 없으면 직접 지우세요.
 pause
