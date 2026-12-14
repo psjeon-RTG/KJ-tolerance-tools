@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=Edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>광진 GD&amp;T 시험</title>
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <link rel="stylesheet" href="taskpane.css" />
+</head>
+<body>
+  <h1>광진 GD&amp;T 시험용</h1>
+  <p class="sub">기하공차 기입틀(FCF)을 편집 가능한 도형으로 삽입합니다.</p>
+
+  <div id="status" class="status">Office 연결 대기 중…</div>
+
+  <label>공차 기호
+    <select id="sym">
+      <option value="⌖">⌖ 위치도</option>
+      <option value="⏥">⏥ 평면도</option>
+      <option value="○">○ 진원도</option>
+      <option value="⌭">⌭ 원통도</option>
+      <option value="⟂">⟂ 직각도</option>
+      <option value="∥">∥ 평행도</option>
+      <option value="∠">∠ 경사도</option>
+      <option value="⌓">⌓ 면의 윤곽도</option>
+      <option value="⌒">⌒ 선의 윤곽도</option>
+      <option value="◎">◎ 동심도</option>
+      <option value="⌯">⌯ 대칭도</option>
+      <option value="↗">↗ 원주 흔들림</option>
+      <option value="⌰">⌰ 온 흔들림</option>
+    </select>
+  </label>
+
+  <div class="row">
+    <label class="chk"><input type="checkbox" id="dia" checked /> Ø</label>
+    <label class="grow">공차값 <input id="tol" value="0.1" /></label>
+    <label>재료조건
+      <select id="mod">
+        <option value="Ⓜ">Ⓜ MMC</option>
+        <option value="Ⓛ">Ⓛ LMC</option>
+        <option value="">없음</option>
+      </select>
+    </label>
+  </div>
+
+  <div class="row">
+    <label>데이텀1 <input id="d1" value="A" /></label>
+    <label>데이텀2 <input id="d2" value="B" /></label>
+    <label>데이텀3 <input id="d3" value="C" /></label>
+  </div>
+
+  <button id="insert" disabled>기입틀 삽입</button>
+
+  <details>
+    <summary>환경 정보 (시험 결과 공유용)</summary>
+    <pre id="env">-</pre>
+  </details>
+
+  <script src="taskpane.js"></script>
+</body>
+</html>
