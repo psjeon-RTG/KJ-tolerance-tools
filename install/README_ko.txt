@@ -15,4 +15,4 @@ KJ GD&T Studio (PowerPoint 애드인) 설치
 - 지우려면 [uninstall.bat]를 실행한다. 두 애드인을 모두 지우면 공유도 해제된다.
 - PowerPoint용과 엑셀용은 같은 C:\KJAddin 폴더를 함께 쓴다.
 - 그림 설치 설명: 이 폴더의 KJ-GDT-Studio_설치가이드.pdf (PowerPoint를 닫은 채로 볼 수 있음)
-- 사용법: KJ-GDT-Studio_사용가이드.pptx
+- 사용법: 이 폴더의 KJ-GDT-Studio_사용가이드.pdf

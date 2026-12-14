@@ -1,7 +1,7 @@
 # 설치 요약 (KJ GD&T Studio · KJ Fit Studio)
 
 자세한 그림 설명은 설치 가이드 PDF(`KJ-GDT-Studio_설치가이드.pdf`, `KJ-Fit-Studio_설치가이드.pdf`, 각 zip 안에 포함)를 본다. 설치 중에는 PowerPoint를 닫아야 하므로 PDF로 배포한다.
-사용법은 사용 가이드 pptx(`…_사용가이드.pptx`)를 본다.
+사용법은 사용 가이드 PDF(`…_사용가이드.pdf`, 각 zip 안에 포함)를 본다.
 
 ## 방식
 `install.bat`가 이 PC에 `C:\KJAddin` 폴더를 만들어 매니페스트(xml)를 넣고, 그 폴더를 네트워크 공유(`\\PC이름\KJAddin`, 읽기 전용)로 연 뒤
