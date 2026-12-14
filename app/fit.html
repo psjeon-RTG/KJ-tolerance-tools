@@ -20,6 +20,8 @@
     <button role="tab" data-tab="manual">수동 끼워맞춤</button>
     <button role="tab" data-tab="material">재료조건·위치도</button>
     <button role="tab" data-tab="convert">공차 변환</button>
+    <button role="tab" data-tab="fastener">체결(Fixed/Floating)</button>
+    <button role="tab" data-tab="stack">누적공차</button>
     <button role="tab" data-tab="info">정보</button>
   </nav>
 
@@ -56,6 +58,24 @@
     <section id="tab-manual" role="tabpanel" hidden></section>
     <section id="tab-material" role="tabpanel" hidden></section>
     <section id="tab-convert" role="tabpanel" hidden></section>
+    <section id="tab-fastener" role="tabpanel" hidden></section>
+    <section id="tab-stack" role="tabpanel" hidden>
+      <p>시트에 <b>수식이 들어간 누적공차 표</b>를 만듭니다. 만든 뒤에는 애드인 없이도 값만 바꾸면 자동으로 다시 계산됩니다.</p>
+      <div class="row">
+        <label class="field">행 수 <input id="st-n" type="number" min="1" max="200" value="13" /></label>
+        <label class="field">소수 자리 <input id="st-d" type="number" min="0" max="6" value="3" /></label>
+      </div>
+      <button id="btn-stack" class="primary">선택한 셀부터 누적공차 표 만들기</button>
+      <table class="grid">
+        <thead><tr><th>방법</th><th>± 공차</th></tr></thead>
+        <tbody>
+          <tr><td>Worst Case</td><td>Σt</td></tr>
+          <tr><td>RSS</td><td>√(Σt²)</td></tr>
+          <tr><td>RSS × 1.5</td><td>1.5·√(Σt²)</td></tr>
+        </tbody>
+      </table>
+      <p class="muted">치수(+): 간격을 늘리는 치수, 치수(−): 줄이는 치수. 기준 치수 = Σ(+) − Σ(−). RSS는 각 공차가 독립이고 공정 중심이라는 가정의 통계적 합성. 비대칭 공차는 [공차 변환] 탭에서 양측으로 바꿔 입력.</p>
+    </section>
 
     <section id="tab-info" role="tabpanel" hidden>
       <pre id="env"></pre>

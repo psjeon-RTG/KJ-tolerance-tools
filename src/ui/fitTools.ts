@@ -1,6 +1,7 @@
 import { FIT_NAME } from "../core/iso286";
 import { evaluatePosition, manualFit, material, type Feature, type Modifier } from "../core/material";
 import { angleToLinear, fromLimits, linearToAngle, squareToCircle, toDms, toSymmetric, type LengthBase } from "../core/convert";
+import { fixed, floating, type FixedMode } from "../core/fastener";
 import { field, fmt, mountTool, num, readSizeTol, row, select, signed, sizeTolInput, val, type Tool } from "./tools";
 
 const clr = (v: number, pos: string, neg: string) => (v >= 0 ? [pos, fmt(v)] : [neg, fmt(-v)]) as [string, string];
@@ -123,10 +124,66 @@ const angTool: Tool = {
   },
 };
 
+const floatTool: Tool = {
+  id: "floating",
+  title: "Floating 체결(관통 구멍 + 볼트)",
+  build: () => [field("볼트 최대 지름 F(mm)", "fl-F", "6"), sizeTolInput("fl1", "구멍 1 지름(mm)", "6.5", "0.1"), sizeTolInput("fl2", "구멍 2 지름(mm)", "6.3", "0.1")],
+  compute() {
+    const F = num("fl-F"), a = floating(readSizeTol("fl1"), F), b = floating(readSizeTol("fl2"), F);
+    const ok = a.T > 0 && b.T > 0;
+    return {
+      headline: ok ? `구멍 1 ⌖Ø${fmt(a.T)}Ⓜ / 구멍 2 ⌖Ø${fmt(b.T)}Ⓜ` : "H ≤ F: MMC에서 볼트가 들어가지 않습니다",
+      tone: ok ? "good" : "bad",
+      rows: [["구멍 1: H − F", `${fmt(a.H)} − ${fmt(F)} = Ø${fmt(a.T)}`], ["구멍 2: H − F", `${fmt(b.H)} − ${fmt(F)} = Ø${fmt(b.T)}`]],
+    };
+  },
+  note: "T = H − F (H: 구멍 MMC, F: 볼트 MMC). 근거: ASME Y14.5-2018 비필수 부록 B. 위치도는 MMC 적용 전제.",
+};
+
+const FIXED_MODES: [string, string][] = [["basic", "기본(핀·스터드 돌출)"], ["projected", "Ⓟ 돌출 공차역 사용(나사·다웰 구멍)"], ["noProjection", "Ⓟ 미사용"], ["perpendicularity", "Ⓟ 미사용 + 직각도 정밀화"]];
+const fixedTool: Tool = {
+  id: "fixed",
+  title: "Fixed 체결(고정 핀·나사)",
+  build: () => [
+    select("방식", "fx-mode", FIXED_MODES),
+    sizeTolInput("fxh", "구멍 지름(mm)", "6.5", "0.1"),
+    sizeTolInput("fxf", "체결구 지름(mm, 볼트는 호칭·공차 0)", "6", "0"),
+    field("구멍 T1 배분 값 Ø(mm)", "fx-t1", "0.2"),
+    sizeTolInput("fxp", "상대 부품 두께 P(mm)", "20", "0.2"),
+    sizeTolInput("fxd", "체결 깊이 D(mm)", "10", "0.2"),
+    field("직각도 T3 Ø(mm)", "fx-t3", "0.02"),
+  ],
+  compute() {
+    const m = val("fx-mode");
+    const show = (prefix: string, on: boolean) => {
+      const n = document.getElementById(`${prefix}-nom`)?.closest("div.row")?.parentElement as HTMLElement | null;
+      if (n) n.hidden = !on;
+    };
+    show("fxp", m !== "basic");
+    show("fxd", m === "noProjection" || m === "perpendicularity");
+    (document.getElementById("fx-t3")!.parentElement as HTMLElement).hidden = m !== "perpendicularity";
+    const mode: FixedMode =
+      m === "basic" ? { kind: "basic" }
+      : m === "projected" ? { kind: "projected", plate: readSizeTol("fxp") }
+      : m === "noProjection" ? { kind: "noProjection", plate: readSizeTol("fxp"), depth: readSizeTol("fxd") }
+      : { kind: "perpendicularity", plate: readSizeTol("fxp"), depth: readSizeTol("fxd"), T3: num("fx-t3") };
+    const r = fixed(readSizeTol("fxh"), readSizeTol("fxf"), num("fx-t1"), mode);
+    const t2 = `⌖Ø${fmt(r.T2, 6)}` + (r.projection !== undefined ? `Ⓟ${fmt(r.projection)}` : "") + "Ⓜ";
+    const rows: [string, string][] = [["H − F", `${fmt(r.H)} − ${fmt(r.F)} = ${fmt(r.total)}`], ["구멍 T1", `⌖Ø${fmt(r.T1)}Ⓜ`], ["체결구 쪽 T2", t2], ["식", r.formula]];
+    if (r.P !== undefined) rows.push(["P(최대 두께)", fmt(r.P)]);
+    if (r.D !== undefined) rows.push(["D(최소 깊이)", fmt(r.D)]);
+    if (r.T3 !== undefined) rows.push(["직각도 T3", `⟂Ø${fmt(r.T3)}`]);
+    for (const w of r.warnings) rows.push(["주의", w]);
+    return { headline: `T2 = ${t2}`, tone: r.T2 > 0 && !r.warnings.length ? "good" : "bad", rows };
+  },
+  note: "근거: ASME Y14.5-2018 비필수 부록 B. Ⓟ 미사용: T1 + T2(1 + 2P/D) = H − F, 직각도 정밀화: T1 + T2 + 2P·T3/D = H − F.",
+};
+
 export const TOOL_TABS: { tab: string; tools: Tool[] }[] = [
   { tab: "manual", tools: [manual] },
   { tab: "material", tools: [mat, pos] },
   { tab: "convert", tools: [symTool, limTool, sqTool, angTool] },
+  { tab: "fastener", tools: [floatTool, fixedTool] },
 ];
 
 export function initTools(write: (rows: (string | number)[][]) => Promise<void>, setStatus: (m: string, k?: "ok" | "err") => void) {
