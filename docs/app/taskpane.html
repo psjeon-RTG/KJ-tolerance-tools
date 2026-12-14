@@ -7,13 +7,14 @@
   <title>KJ GD&amp;T Studio</title>
   <!-- Office.js 는 Microsoft CDN에서 받아야 한다(번들에 넣지 않음). -->
   <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
-  <script type="module" crossorigin src="./assets/taskpane-mOjDoLfT.js"></script>
-  <link rel="modulepreload" crossorigin href="./assets/officeTheme-Dh7YwpoK.js">
-  <link rel="stylesheet" crossorigin href="./assets/officeTheme-CFcGtBV2.css">
+  <script type="module" crossorigin src="./assets/taskpane-OKlv9TIv.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/tabs-CE8aQI1B.js">
+  <link rel="stylesheet" crossorigin href="./assets/tabs-B1hBm7u-.css">
 </head>
 <body>
   <header>
     <h1>KJ GD&amp;T Studio</h1>
+    <span id="pane-title" class="pane-title"></span>
     <span id="version" class="muted"></span>
   </header>
 
@@ -103,6 +104,12 @@
 
     <section id="tab-datum" role="tabpanel" hidden>
       <div class="row">
+        <label class="field">규격
+          <select id="dt-std">
+            <option value="ASME">ASME</option>
+            <option value="ISO">ISO</option>
+          </select>
+        </label>
         <label class="field">종류
           <select id="dt-kind">
             <option value="feature">데이텀 형체 기호</option>
@@ -141,7 +148,7 @@
           <label><input type="radio" name="dt-dir" value="D" />아래</label>
           <label><input type="radio" name="dt-dir" value="DR" />오른쪽 아래</label>
         </div>
-        <p class="muted">방향을 바꿔도 문자는 수평을 유지합니다. 규격은 [FCF] 탭의 규격을 따릅니다.</p>
+        <p class="muted">방향을 바꿔도 문자는 수평을 유지합니다. 규격은 FCF와 같이 기억됩니다.</p>
       </div>
       <ul id="datum-warnings" class="warnings"></ul>
       <div id="datum-loaded" class="loaded" hidden></div>

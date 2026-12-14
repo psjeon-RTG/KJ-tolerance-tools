@@ -5,7 +5,7 @@
            xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
            xsi:type="TaskPaneApp">
   <Id>736df26d-b173-4923-aeb6-286f5dd6fb2c</Id>
-  <Version>0.10.0.0</Version>
+  <Version>0.11.0.0</Version>
   <ProviderName>Kwangjin</ProviderName>
   <DefaultLocale>ko-KR</DefaultLocale>
   <DisplayName DefaultValue="KJ Fit Studio"/>
@@ -33,32 +33,185 @@
             <LearnMoreUrl resid="Support.Url"/>
           </GetStarted>
           <ExtensionPoint xsi:type="PrimaryCommandSurface">
-            <OfficeTab id="TabHome">
-              <Group id="KJFit.Group">
-                <Label resid="Group.Label"/>
+            <CustomTab id="KJFit.Tab">
+              <Group id="KJFit.G.fit">
+                <Label resid="G.fit.Label"/>
                 <Icon>
-                  <bt:Image size="16" resid="Icon.16"/>
-                  <bt:Image size="32" resid="Icon.32"/>
-                  <bt:Image size="80" resid="Icon.80"/>
+                  <bt:Image size="16" resid="Icon.fit.16"/>
+                  <bt:Image size="32" resid="Icon.fit.32"/>
+                  <bt:Image size="80" resid="Icon.fit.80"/>
                 </Icon>
-                <Control xsi:type="Button" id="KJFit.ShowPane">
-                  <Label resid="Button.Label"/>
+                <Control xsi:type="Button" id="KJFit.B.one">
+                  <Label resid="B.one.Label"/>
                   <Supertip>
-                    <Title resid="Button.Label"/>
-                    <Description resid="Button.Tip"/>
+                    <Title resid="B.one.Label"/>
+                    <Description resid="B.one.Tip"/>
                   </Supertip>
                   <Icon>
-                    <bt:Image size="16" resid="Icon.16"/>
-                    <bt:Image size="32" resid="Icon.32"/>
-                    <bt:Image size="80" resid="Icon.80"/>
+                    <bt:Image size="16" resid="Icon.fit.16"/>
+                    <bt:Image size="32" resid="Icon.fit.32"/>
+                    <bt:Image size="80" resid="Icon.fit.80"/>
                   </Icon>
                   <Action xsi:type="ShowTaskpane">
                     <TaskpaneId>KJFit.Taskpane</TaskpaneId>
-                    <SourceLocation resid="Taskpane.Url"/>
+                    <SourceLocation resid="Url.one"/>
+                  </Action>
+                </Control>
+                <Control xsi:type="Button" id="KJFit.B.batch">
+                  <Label resid="B.batch.Label"/>
+                  <Supertip>
+                    <Title resid="B.batch.Label"/>
+                    <Description resid="B.batch.Tip"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.batch.16"/>
+                    <bt:Image size="32" resid="Icon.batch.32"/>
+                    <bt:Image size="80" resid="Icon.batch.80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>KJFit.Taskpane</TaskpaneId>
+                    <SourceLocation resid="Url.batch"/>
+                  </Action>
+                </Control>
+                <Control xsi:type="Button" id="KJFit.B.manual">
+                  <Label resid="B.manual.Label"/>
+                  <Supertip>
+                    <Title resid="B.manual.Label"/>
+                    <Description resid="B.manual.Tip"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.manual.16"/>
+                    <bt:Image size="32" resid="Icon.manual.32"/>
+                    <bt:Image size="80" resid="Icon.manual.80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>KJFit.Taskpane</TaskpaneId>
+                    <SourceLocation resid="Url.manual"/>
                   </Action>
                 </Control>
               </Group>
-            </OfficeTab>
+              <Group id="KJFit.G.gdt">
+                <Label resid="G.gdt.Label"/>
+                <Icon>
+                  <bt:Image size="16" resid="Icon.material.16"/>
+                  <bt:Image size="32" resid="Icon.material.32"/>
+                  <bt:Image size="80" resid="Icon.material.80"/>
+                </Icon>
+                <Control xsi:type="Button" id="KJFit.B.material">
+                  <Label resid="B.material.Label"/>
+                  <Supertip>
+                    <Title resid="B.material.Label"/>
+                    <Description resid="B.material.Tip"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.material.16"/>
+                    <bt:Image size="32" resid="Icon.material.32"/>
+                    <bt:Image size="80" resid="Icon.material.80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>KJFit.Taskpane</TaskpaneId>
+                    <SourceLocation resid="Url.material"/>
+                  </Action>
+                </Control>
+                <Control xsi:type="Button" id="KJFit.B.holepin">
+                  <Label resid="B.holepin.Label"/>
+                  <Supertip>
+                    <Title resid="B.holepin.Label"/>
+                    <Description resid="B.holepin.Tip"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.holepin.16"/>
+                    <bt:Image size="32" resid="Icon.holepin.32"/>
+                    <bt:Image size="80" resid="Icon.holepin.80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>KJFit.Taskpane</TaskpaneId>
+                    <SourceLocation resid="Url.holepin"/>
+                  </Action>
+                </Control>
+              </Group>
+              <Group id="KJFit.G.calc">
+                <Label resid="G.calc.Label"/>
+                <Icon>
+                  <bt:Image size="16" resid="Icon.stack.16"/>
+                  <bt:Image size="32" resid="Icon.stack.32"/>
+                  <bt:Image size="80" resid="Icon.stack.80"/>
+                </Icon>
+                <Control xsi:type="Button" id="KJFit.B.convert">
+                  <Label resid="B.convert.Label"/>
+                  <Supertip>
+                    <Title resid="B.convert.Label"/>
+                    <Description resid="B.convert.Tip"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.convert.16"/>
+                    <bt:Image size="32" resid="Icon.convert.32"/>
+                    <bt:Image size="80" resid="Icon.convert.80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>KJFit.Taskpane</TaskpaneId>
+                    <SourceLocation resid="Url.convert"/>
+                  </Action>
+                </Control>
+                <Control xsi:type="Button" id="KJFit.B.fastener">
+                  <Label resid="B.fastener.Label"/>
+                  <Supertip>
+                    <Title resid="B.fastener.Label"/>
+                    <Description resid="B.fastener.Tip"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.fastener.16"/>
+                    <bt:Image size="32" resid="Icon.fastener.32"/>
+                    <bt:Image size="80" resid="Icon.fastener.80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>KJFit.Taskpane</TaskpaneId>
+                    <SourceLocation resid="Url.fastener"/>
+                  </Action>
+                </Control>
+                <Control xsi:type="Button" id="KJFit.B.stack">
+                  <Label resid="B.stack.Label"/>
+                  <Supertip>
+                    <Title resid="B.stack.Label"/>
+                    <Description resid="B.stack.Tip"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.stack.16"/>
+                    <bt:Image size="32" resid="Icon.stack.32"/>
+                    <bt:Image size="80" resid="Icon.stack.80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>KJFit.Taskpane</TaskpaneId>
+                    <SourceLocation resid="Url.stack"/>
+                  </Action>
+                </Control>
+              </Group>
+              <Group id="KJFit.G.help">
+                <Label resid="G.help.Label"/>
+                <Icon>
+                  <bt:Image size="16" resid="Icon.info.16"/>
+                  <bt:Image size="32" resid="Icon.info.32"/>
+                  <bt:Image size="80" resid="Icon.info.80"/>
+                </Icon>
+                <Control xsi:type="Button" id="KJFit.B.info">
+                  <Label resid="B.info.Label"/>
+                  <Supertip>
+                    <Title resid="B.info.Label"/>
+                    <Description resid="B.info.Tip"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.info.16"/>
+                    <bt:Image size="32" resid="Icon.info.32"/>
+                    <bt:Image size="80" resid="Icon.info.80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>KJFit.Taskpane</TaskpaneId>
+                    <SourceLocation resid="Url.info"/>
+                  </Action>
+                </Control>
+              </Group>
+              <Label resid="Tab.Label"/>
+            </CustomTab>
           </ExtensionPoint>
         </DesktopFormFactor>
       </Host>
@@ -68,19 +221,75 @@
         <bt:Image id="Icon.16" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/icon-16.png"/>
         <bt:Image id="Icon.32" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/icon-32.png"/>
         <bt:Image id="Icon.80" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/icon-80.png"/>
+        <bt:Image id="Icon.batch.16" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/batch-16.png"/>
+        <bt:Image id="Icon.batch.32" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/batch-32.png"/>
+        <bt:Image id="Icon.batch.80" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/batch-80.png"/>
+        <bt:Image id="Icon.convert.16" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/convert-16.png"/>
+        <bt:Image id="Icon.convert.32" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/convert-32.png"/>
+        <bt:Image id="Icon.convert.80" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/convert-80.png"/>
+        <bt:Image id="Icon.fastener.16" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/fastener-16.png"/>
+        <bt:Image id="Icon.fastener.32" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/fastener-32.png"/>
+        <bt:Image id="Icon.fastener.80" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/fastener-80.png"/>
+        <bt:Image id="Icon.fit.16" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/fit-16.png"/>
+        <bt:Image id="Icon.fit.32" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/fit-32.png"/>
+        <bt:Image id="Icon.fit.80" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/fit-80.png"/>
+        <bt:Image id="Icon.holepin.16" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/holepin-16.png"/>
+        <bt:Image id="Icon.holepin.32" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/holepin-32.png"/>
+        <bt:Image id="Icon.holepin.80" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/holepin-80.png"/>
+        <bt:Image id="Icon.info.16" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/info-16.png"/>
+        <bt:Image id="Icon.info.32" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/info-32.png"/>
+        <bt:Image id="Icon.info.80" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/info-80.png"/>
+        <bt:Image id="Icon.manual.16" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/manual-16.png"/>
+        <bt:Image id="Icon.manual.32" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/manual-32.png"/>
+        <bt:Image id="Icon.manual.80" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/manual-80.png"/>
+        <bt:Image id="Icon.material.16" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/material-16.png"/>
+        <bt:Image id="Icon.material.32" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/material-32.png"/>
+        <bt:Image id="Icon.material.80" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/material-80.png"/>
+        <bt:Image id="Icon.stack.16" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/stack-16.png"/>
+        <bt:Image id="Icon.stack.32" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/stack-32.png"/>
+        <bt:Image id="Icon.stack.80" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/stack-80.png"/>
       </bt:Images>
       <bt:Urls>
         <bt:Url id="Taskpane.Url" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/app/fit.html"/>
         <bt:Url id="Support.Url" DefaultValue="https://github.com/psjeon-rtg/kj-tolerance-tools"/>
+        <bt:Url id="Url.one" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/app/fit.html?t=one"/>
+        <bt:Url id="Url.batch" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/app/fit.html?t=batch"/>
+        <bt:Url id="Url.manual" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/app/fit.html?t=manual"/>
+        <bt:Url id="Url.material" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/app/fit.html?t=material"/>
+        <bt:Url id="Url.holepin" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/app/fit.html?t=holepin"/>
+        <bt:Url id="Url.convert" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/app/fit.html?t=convert"/>
+        <bt:Url id="Url.fastener" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/app/fit.html?t=fastener"/>
+        <bt:Url id="Url.stack" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/app/fit.html?t=stack"/>
+        <bt:Url id="Url.info" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/app/fit.html?t=info"/>
       </bt:Urls>
       <bt:ShortStrings>
         <bt:String id="GetStarted.Title" DefaultValue="KJ Fit Studio"/>
-        <bt:String id="Group.Label" DefaultValue="공차"/>
-        <bt:String id="Button.Label" DefaultValue="끼워맞춤"/>
+        <bt:String id="Tab.Label" DefaultValue="KJ Fit"/>
+        <bt:String id="G.fit.Label" DefaultValue="끼워맞춤"/>
+        <bt:String id="B.one.Label" DefaultValue="끼워맞춤"/>
+        <bt:String id="B.batch.Label" DefaultValue="일괄 계산"/>
+        <bt:String id="B.manual.Label" DefaultValue="수동"/>
+        <bt:String id="G.gdt.Label" DefaultValue="GD&amp;T"/>
+        <bt:String id="B.material.Label" DefaultValue="재료조건"/>
+        <bt:String id="B.holepin.Label" DefaultValue="홀/핀 간섭"/>
+        <bt:String id="G.calc.Label" DefaultValue="계산"/>
+        <bt:String id="B.convert.Label" DefaultValue="공차 변환"/>
+        <bt:String id="B.fastener.Label" DefaultValue="체결"/>
+        <bt:String id="B.stack.Label" DefaultValue="누적공차"/>
+        <bt:String id="G.help.Label" DefaultValue="도움"/>
+        <bt:String id="B.info.Label" DefaultValue="정보"/>
       </bt:ShortStrings>
       <bt:LongStrings>
-        <bt:String id="GetStarted.Desc" DefaultValue="홈 탭 [공차] 그룹의 [끼워맞춤] 버튼을 누르세요."/>
-        <bt:String id="Button.Tip" DefaultValue="ISO 286 공차역·끼워맞춤 계산 작업창을 엽니다."/>
+        <bt:String id="GetStarted.Desc" DefaultValue="리본의 [KJ Fit] 탭에서 원하는 계산 버튼을 누르세요."/>
+        <bt:String id="B.one.Tip" DefaultValue="ISO 286 공차역·끼워맞춤 한 건 계산"/>
+        <bt:String id="B.batch.Tip" DefaultValue="선택한 셀 범위를 한 번에 계산"/>
+        <bt:String id="B.manual.Tip" DefaultValue="구멍·축 공차를 직접 넣어 틈새 계산"/>
+        <bt:String id="B.material.Tip" DefaultValue="MMC/LMC 보너스, VC·RC, 위치도 실측 평가"/>
+        <bt:String id="B.holepin.Tip" DefaultValue="Chain·Base Line·한쪽 벽 기준·위치도 간섭 검사"/>
+        <bt:String id="B.convert.Tip" DefaultValue="± ↔ 편차, 사각 ↔ 원형, 각도 ↔ 변위"/>
+        <bt:String id="B.fastener.Tip" DefaultValue="Floating·Fixed 체결 위치도(ASME 부록 B)"/>
+        <bt:String id="B.stack.Tip" DefaultValue="WC·RSS·RSS×1.5 수식 표 만들기"/>
+        <bt:String id="B.info.Tip" DefaultValue="버전과 판정 기준"/>
       </bt:LongStrings>
     </Resources>
   </VersionOverrides>

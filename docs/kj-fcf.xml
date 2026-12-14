@@ -5,7 +5,7 @@
            xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
            xsi:type="TaskPaneApp">
   <Id>111d3e4e-7b88-4088-b31c-4cd2854c8700</Id>
-  <Version>0.10.0.0</Version>
+  <Version>0.11.0.0</Version>
   <ProviderName>Kwangjin</ProviderName>
   <DefaultLocale>ko-KR</DefaultLocale>
   <DisplayName DefaultValue="KJ GD&amp;T Studio"/>
@@ -33,32 +33,105 @@
             <LearnMoreUrl resid="Support.Url"/>
           </GetStarted>
           <ExtensionPoint xsi:type="PrimaryCommandSurface">
-            <OfficeTab id="TabHome">
-              <Group id="KJTol.Group">
-                <Label resid="Group.Label"/>
+            <CustomTab id="KJTol.Tab">
+              <Group id="KJTol.G.make">
+                <Label resid="G.make.Label"/>
                 <Icon>
-                  <bt:Image size="16" resid="Icon.16"/>
-                  <bt:Image size="32" resid="Icon.32"/>
-                  <bt:Image size="80" resid="Icon.80"/>
+                  <bt:Image size="16" resid="Icon.fcf.16"/>
+                  <bt:Image size="32" resid="Icon.fcf.32"/>
+                  <bt:Image size="80" resid="Icon.fcf.80"/>
                 </Icon>
-                <Control xsi:type="Button" id="KJTol.ShowPane">
-                  <Label resid="Button.Label"/>
+                <Control xsi:type="Button" id="KJTol.B.fcf">
+                  <Label resid="B.fcf.Label"/>
                   <Supertip>
-                    <Title resid="Button.Label"/>
-                    <Description resid="Button.Tip"/>
+                    <Title resid="B.fcf.Label"/>
+                    <Description resid="B.fcf.Tip"/>
                   </Supertip>
                   <Icon>
-                    <bt:Image size="16" resid="Icon.16"/>
-                    <bt:Image size="32" resid="Icon.32"/>
-                    <bt:Image size="80" resid="Icon.80"/>
+                    <bt:Image size="16" resid="Icon.fcf.16"/>
+                    <bt:Image size="32" resid="Icon.fcf.32"/>
+                    <bt:Image size="80" resid="Icon.fcf.80"/>
                   </Icon>
                   <Action xsi:type="ShowTaskpane">
                     <TaskpaneId>KJTol.Taskpane</TaskpaneId>
-                    <SourceLocation resid="Taskpane.Url"/>
+                    <SourceLocation resid="Url.fcf"/>
+                  </Action>
+                </Control>
+                <Control xsi:type="Button" id="KJTol.B.datum">
+                  <Label resid="B.datum.Label"/>
+                  <Supertip>
+                    <Title resid="B.datum.Label"/>
+                    <Description resid="B.datum.Tip"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.datum.16"/>
+                    <bt:Image size="32" resid="Icon.datum.32"/>
+                    <bt:Image size="80" resid="Icon.datum.80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>KJTol.Taskpane</TaskpaneId>
+                    <SourceLocation resid="Url.datum"/>
+                  </Action>
+                </Control>
+                <Control xsi:type="Button" id="KJTol.B.target">
+                  <Label resid="B.target.Label"/>
+                  <Supertip>
+                    <Title resid="B.target.Label"/>
+                    <Description resid="B.target.Tip"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.target.16"/>
+                    <bt:Image size="32" resid="Icon.target.32"/>
+                    <bt:Image size="80" resid="Icon.target.80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>KJTol.Taskpane</TaskpaneId>
+                    <SourceLocation resid="Url.target"/>
+                  </Action>
+                </Control>
+                <Control xsi:type="Button" id="KJTol.B.symbol">
+                  <Label resid="B.symbol.Label"/>
+                  <Supertip>
+                    <Title resid="B.symbol.Label"/>
+                    <Description resid="B.symbol.Tip"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.symbol.16"/>
+                    <bt:Image size="32" resid="Icon.symbol.32"/>
+                    <bt:Image size="80" resid="Icon.symbol.80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>KJTol.Taskpane</TaskpaneId>
+                    <SourceLocation resid="Url.symbol"/>
                   </Action>
                 </Control>
               </Group>
-            </OfficeTab>
+              <Group id="KJTol.G.help">
+                <Label resid="G.help.Label"/>
+                <Icon>
+                  <bt:Image size="16" resid="Icon.info.16"/>
+                  <bt:Image size="32" resid="Icon.info.32"/>
+                  <bt:Image size="80" resid="Icon.info.80"/>
+                </Icon>
+                <Control xsi:type="Button" id="KJTol.B.info">
+                  <Label resid="B.info.Label"/>
+                  <Supertip>
+                    <Title resid="B.info.Label"/>
+                    <Description resid="B.info.Tip"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.info.16"/>
+                    <bt:Image size="32" resid="Icon.info.32"/>
+                    <bt:Image size="80" resid="Icon.info.80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>KJTol.Taskpane</TaskpaneId>
+                    <SourceLocation resid="Url.info"/>
+                  </Action>
+                </Control>
+              </Group>
+              <Label resid="Tab.Label"/>
+            </CustomTab>
           </ExtensionPoint>
         </DesktopFormFactor>
       </Host>
@@ -68,19 +141,49 @@
         <bt:Image id="Icon.16" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/icon-16.png"/>
         <bt:Image id="Icon.32" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/icon-32.png"/>
         <bt:Image id="Icon.80" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/icon-80.png"/>
+        <bt:Image id="Icon.datum.16" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/datum-16.png"/>
+        <bt:Image id="Icon.datum.32" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/datum-32.png"/>
+        <bt:Image id="Icon.datum.80" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/datum-80.png"/>
+        <bt:Image id="Icon.fcf.16" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/fcf-16.png"/>
+        <bt:Image id="Icon.fcf.32" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/fcf-32.png"/>
+        <bt:Image id="Icon.fcf.80" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/fcf-80.png"/>
+        <bt:Image id="Icon.info.16" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/info-16.png"/>
+        <bt:Image id="Icon.info.32" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/info-32.png"/>
+        <bt:Image id="Icon.info.80" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/info-80.png"/>
+        <bt:Image id="Icon.symbol.16" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/symbol-16.png"/>
+        <bt:Image id="Icon.symbol.32" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/symbol-32.png"/>
+        <bt:Image id="Icon.symbol.80" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/symbol-80.png"/>
+        <bt:Image id="Icon.target.16" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/target-16.png"/>
+        <bt:Image id="Icon.target.32" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/target-32.png"/>
+        <bt:Image id="Icon.target.80" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/btn/target-80.png"/>
       </bt:Images>
       <bt:Urls>
         <bt:Url id="Taskpane.Url" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/app/taskpane.html"/>
         <bt:Url id="Support.Url" DefaultValue="https://github.com/psjeon-rtg/kj-tolerance-tools"/>
+        <bt:Url id="Url.fcf" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/app/taskpane.html?t=fcf"/>
+        <bt:Url id="Url.datum" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/app/taskpane.html?t=datum"/>
+        <bt:Url id="Url.target" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/app/taskpane.html?t=target"/>
+        <bt:Url id="Url.symbol" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/app/taskpane.html?t=symbol"/>
+        <bt:Url id="Url.info" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/app/taskpane.html?t=info"/>
       </bt:Urls>
       <bt:ShortStrings>
         <bt:String id="GetStarted.Title" DefaultValue="KJ GD&amp;T Studio"/>
-        <bt:String id="Group.Label" DefaultValue="GD&amp;T"/>
-        <bt:String id="Button.Label" DefaultValue="스튜디오"/>
+        <bt:String id="Tab.Label" DefaultValue="GD&amp;T"/>
+        <bt:String id="G.make.Label" DefaultValue="작성"/>
+        <bt:String id="B.fcf.Label" DefaultValue="FCF"/>
+        <bt:String id="B.datum.Label" DefaultValue="데이텀"/>
+        <bt:String id="B.target.Label" DefaultValue="데이텀 타겟"/>
+        <bt:String id="B.symbol.Label" DefaultValue="특수기호"/>
+        <bt:String id="G.help.Label" DefaultValue="도움"/>
+        <bt:String id="B.info.Label" DefaultValue="정보"/>
       </bt:ShortStrings>
       <bt:LongStrings>
-        <bt:String id="GetStarted.Desc" DefaultValue="홈 탭 [GD&amp;T] 그룹의 [스튜디오] 버튼을 누르세요."/>
-        <bt:String id="Button.Tip" DefaultValue="FCF·데이텀·특수기호 작업창을 엽니다."/>
+        <bt:String id="GetStarted.Desc" DefaultValue="리본의 [GD&amp;T] 탭에서 FCF·데이텀·특수기호 버튼을 누르세요."/>
+        <bt:String id="B.fcf.Tip" DefaultValue="기하공차 FCF를 만들고 슬라이드에 넣습니다. 선택한 FCF를 불러와 고칠 수 있습니다."/>
+        <bt:String id="B.datum.Tip" DefaultValue="데이텀 형체 기호를 만듭니다."/>
+        <bt:String id="B.target.Tip" DefaultValue="데이텀 타겟 기호를 만듭니다."/>
+        <bt:String id="B.symbol.Tip" DefaultValue="Ⓜ·Ⓛ·⌖ 등 특수기호를 넣습니다."/>
+        <bt:String id="B.info.Tip" DefaultValue="버전과 이 PC의 지원 기능을 확인합니다."/>
       </bt:LongStrings>
     </Resources>
   </VersionOverrides>

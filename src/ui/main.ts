@@ -4,6 +4,7 @@ import { applyTheme } from "./officeTheme";
 import { initFcfPanel } from "./fcfPanel";
 import { initDatumPanel } from "./datumPanel";
 import { initSymbolPanel } from "./symbolPanel";
+import { initTabs } from "./tabs";
 
 const FEATURE_LABEL: Record<Feature, string> = {
   shapes: "도형 삽입",
@@ -19,19 +20,6 @@ function setStatus(msg: string, kind?: "ok" | "err") {
   const el = $("status");
   el.textContent = msg;
   el.className = "status" + (kind ? " " + kind : "");
-}
-
-function initTabs() {
-  const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>(".tabs button"));
-  for (const btn of buttons) {
-    btn.addEventListener("click", () => {
-      for (const b of buttons) {
-        const on = b === btn;
-        b.setAttribute("aria-selected", String(on));
-        $(`tab-${b.dataset.tab}`).hidden = !on;
-      }
-    });
-  }
 }
 
 function renderEnvironment() {
@@ -61,8 +49,17 @@ function renderEnvironment() {
 }
 
 $("version").textContent = `v${__APP_VERSION__}`;
-initTabs();
+const opened = initTabs({ target: "datum" });
 applyTheme();
+
+/** 리본 [데이텀 타겟] 버튼으로 열렸으면 종류를 타겟으로 */
+function presetKind() {
+  if (opened !== "target") return;
+  const k = $<HTMLSelectElement>("dt-kind");
+  k.value = "target";
+  k.dispatchEvent(new Event("change"));
+  $("pane-title").textContent = "데이텀 타겟";
+}
 
 Office.onReady((info) => {
   applyTheme();
@@ -70,6 +67,7 @@ Office.onReady((info) => {
     initFcfPanel(setStatus, false);
     initDatumPanel(setStatus, false);
     initSymbolPanel(setStatus, false);
+    presetKind();
     setStatus("PowerPoint 안에서 열어야 동작합니다.", "err");
     return;
   }
@@ -77,6 +75,7 @@ Office.onReady((info) => {
   initFcfPanel(setStatus, ok);
   initDatumPanel(setStatus, ok);
   initSymbolPanel(setStatus, ok);
+  presetKind();
   setStatus(
     ok ? "준비 완료." : "이 PowerPoint는 일부 기능을 지원하지 않습니다. [정보] 탭을 확인하세요.",
     ok ? "ok" : "err",

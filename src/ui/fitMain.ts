@@ -2,6 +2,7 @@ import "./style.css";
 import { applyTheme } from "./officeTheme";
 import { FIT_NAME, fit, limits } from "../core/iso286";
 import { initTools } from "./fitTools";
+import { initTabs } from "./tabs";
 import { stackTemplate } from "../core/stack";
 import { computeBatch, fitReport, HEADERS, type Cell } from "../core/fitBatch";
 
@@ -25,18 +26,6 @@ const PRESETS: [string, string][] = [
   ["H9/d9", "헐거움 · 느슨한 회전"],
   ["H11/c11", "헐거움 · 큰 틈새"],
 ];
-
-function initTabs() {
-  const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>(".tabs button"));
-  for (const btn of buttons)
-    btn.addEventListener("click", () => {
-      for (const b of buttons) {
-        const on = b === btn;
-        b.setAttribute("aria-selected", String(on));
-        $(`tab-${b.dataset.tab}`).hidden = !on;
-      }
-    });
-}
 
 const fmt = (v: number) => (v > 0 ? "+" : "") + String(v);
 
