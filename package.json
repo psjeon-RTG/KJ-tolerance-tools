@@ -1,6 +1,6 @@
 {
   "name": "kj-tolerance-tools",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "private": true,
   "description": "KJ GD&T Studio(PowerPoint 기입틀)·공차 계산(엑셀) 애드인",
   "type": "module",
