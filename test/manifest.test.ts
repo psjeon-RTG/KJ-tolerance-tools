@@ -28,3 +28,21 @@ describe("본 애드인 매니페스트", () => {
     }
   });
 });
+
+const fitXml = readFileSync(new URL("../docs/kj-fit.xml", import.meta.url), "utf8");
+describe("엑셀 애드인(KJ Fit Studio) 매니페스트", () => {
+  it("PowerPoint 애드인과 다른 Id, 같은 버전", () => {
+    expect(id(fitXml)).toMatch(/^[0-9a-f-]{36}$/);
+    expect(id(fitXml)).not.toBe(id(xml));
+    expect(/<Version>([^<]+)<\/Version>/.exec(fitXml)?.[1]).toBe(`${pkg.version}.0`);
+  });
+  it("엑셀 호스트, fit.html", () => {
+    expect(fitXml).toContain('<Host Name="Workbook"/>');
+    expect(fitXml).toContain('<Host xsi:type="Workbook">');
+    expect(fitXml).not.toContain("Presentation");
+    for (const m of fitXml.matchAll(/https:\/\/[^"]+\.html/g)) expect(m[0]).toBe(BASE + "app/fit.html");
+  });
+  it("리본 레이블에 & 없음", () => {
+    for (const m of fitXml.matchAll(/id="(Group|Button)\.Label" DefaultValue="([^"]*)"/g)) expect(m[2]).not.toContain("&");
+  });
+});

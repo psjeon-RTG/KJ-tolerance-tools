@@ -1,6 +1,6 @@
 import "./style.css";
 import { allSupported, checkFeatures, type Feature } from "../core/requirements";
-import { themeVars } from "../core/theme";
+import { applyTheme } from "./officeTheme";
 import { initFcfPanel } from "./fcfPanel";
 import { initDatumPanel } from "./datumPanel";
 import { initSymbolPanel } from "./symbolPanel";
@@ -19,22 +19,6 @@ function setStatus(msg: string, kind?: "ok" | "err") {
   const el = $("status");
   el.textContent = msg;
   el.className = "status" + (kind ? " " + kind : "");
-}
-
-function applyTheme() {
-  const prefersDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
-  let theme: Office.OfficeTheme | undefined;
-  try {
-    theme = Office.context?.officeTheme;
-  } catch {
-    theme = undefined;
-  }
-  const vars = themeVars(theme, prefersDark);
-  const root = document.documentElement;
-  for (const [k, v] of Object.entries(vars)) {
-    if (k.startsWith("--")) root.style.setProperty(k, String(v));
-  }
-  root.dataset.theme = vars.dark ? "dark" : "light";
 }
 
 function initTabs() {

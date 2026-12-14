@@ -5,15 +5,15 @@
 | 애드인 | 프로그램 | 매니페스트 | 설치 가이드 |
 | --- | --- | --- | --- |
 | KJ GD&T Studio (기입틀·데이텀·특수기호) | PowerPoint | `docs/kj-fcf.xml` | [INSTALL_FCF_ko.md](INSTALL_FCF_ko.md) |
-| 광진 공차 계산 | 엑셀 | (M4에서 추가) | (M4에서 추가) |
+| KJ Fit Studio (ISO 286 끼워맞춤 계산) | 엑셀 | `docs/kj-fit.xml` | `install-fit/README_ko.txt` |
 
 두 애드인은 같은 저장소의 계산 코어(`src/core/`)를 공유한다.
 
 ## 간편 설치(관리자 권한 불필요)
-`install/` 폴더의 `install.bat` + `docs/kj-fcf.xml` 을 한 폴더에 넣어 압축해 배포한다. 사용자는 `install.bat` 더블클릭 → PowerPoint 실행.
+PowerPoint: `install/` + `docs/kj-fcf.xml`, 엑셀: `install-fit/` + `docs/kj-fit.xml`. 각 폴더의 `install.bat` + 매니페스트 을 한 폴더에 넣어 압축해 배포한다. 사용자는 `install.bat` 더블클릭 → PowerPoint 실행.
 현재 사용자 레지스트리(HKCU `…\Office\16.0\WEF\Developer`)에 매니페스트 경로를 등록하는 사이드로드 방식이다(Microsoft 문서상 개발·시험용). 배치 파일은 CP949·CRLF로 저장한다.
 
-## 현재 상태: 0.6.2 (이름 변경: KJ GD&T Studio)
+## 현재 상태: 0.7.0 (M4 엑셀 애드인 KJ Fit Studio 추가)
 - 기입틀(FCF): 규격별 기호 세트(ASME 12종, ISO 14종), 공차·데이텀 수정기호, 입력 검사, 미리보기
 - 구조: 단일 / 복합(기호 1칸, 2행) / 단일 2개
 - 크기 치수 행(Ø10±0.1, 편측 +/−), 앞·뒤·오른쪽·아래 주석(2X, THRU, SEP REQT 등)
@@ -30,7 +30,7 @@
 | M1 | 기입틀(FCF) 작성·재편집, 여러 개 삽입 | PowerPoint |
 | M2 | 데이텀·특수기호·2행 기입틀·주석 | PowerPoint |
 | M3 | ISO 286 계산 코어 + 테스트 (`src/core/iso286.ts`, ≤500 mm, 완료) | 공통 |
-| M4 | 끼워맞춤 작업창(결과를 셀에 기록), 계산 애드인 매니페스트·설치 가이드 | 엑셀 |
+| M4 | 끼워맞춤 작업창(결과를 셀에 기록·일괄 계산), 매니페스트·설치 파일 (완료) | 엑셀 |
 | M5 | 사내 시범 배포 → v1.0 | — |
 
 ## 구조
