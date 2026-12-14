@@ -15,7 +15,10 @@ export default defineConfig({
     // 파일명에 내용 해시를 붙여 Office 캐시로 옛 코드가 남는 문제를 줄인다.
     assetsDir: "assets",
     rollupOptions: {
-      input: fileURLToPath(new URL("./app/taskpane.html", import.meta.url)),
+      input: {
+        taskpane: fileURLToPath(new URL("./app/taskpane.html", import.meta.url)),
+        fit: fileURLToPath(new URL("./app/fit.html", import.meta.url)),
+      },
     },
   },
   test: {

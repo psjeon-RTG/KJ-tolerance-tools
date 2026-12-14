@@ -90,3 +90,8 @@ fieldset.rowform legend { padding: 0 4px; font-weight: 600; }
 .dirpad label.off { opacity: 0.4; }
 .dirpreview { background: #fff; border: 1px solid var(--border); min-width: 120px; min-height: 90px; display: flex; align-items: center; justify-content: center; padding: 4px; }
 .symbol-group { margin: 10px 0 4px; font-weight: 600; }
+.summary { margin: 6px 0; padding: 6px 8px; border: 1px solid var(--border); border-radius: 3px; }
+.summary.ok { border-left: 4px solid var(--accent); font-weight: 600; }
+.summary.err { border-left: 4px solid #c62828; }
+table.result th, table.result td { text-align: right; font-variant-numeric: tabular-nums; }
+table.result th:first-child { text-align: left; white-space: nowrap; }

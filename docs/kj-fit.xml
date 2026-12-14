@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
+           xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
+           xsi:type="TaskPaneApp">
+  <Id>736df26d-b173-4923-aeb6-286f5dd6fb2c</Id>
+  <Version>0.7.0.0</Version>
+  <ProviderName>Kwangjin</ProviderName>
+  <DefaultLocale>ko-KR</DefaultLocale>
+  <DisplayName DefaultValue="KJ Fit Studio"/>
+  <Description DefaultValue="ISO 286 공차역·끼워맞춤 계산(KS B ISO 286-1), 셀에 결과 쓰기·일괄 계산"/>
+  <IconUrl DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/icon-32.png"/>
+  <HighResolutionIconUrl DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/icon-64.png"/>
+  <SupportUrl DefaultValue="https://github.com/psjeon-rtg/kj-tolerance-tools"/>
+  <AppDomains>
+    <AppDomain>https://psjeon-rtg.github.io</AppDomain>
+  </AppDomains>
+  <Hosts>
+    <Host Name="Workbook"/>
+  </Hosts>
+  <DefaultSettings>
+    <SourceLocation DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/app/fit.html"/>
+  </DefaultSettings>
+  <Permissions>ReadWriteDocument</Permissions>
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
+    <Hosts>
+      <Host xsi:type="Workbook">
+        <DesktopFormFactor>
+          <GetStarted>
+            <Title resid="GetStarted.Title"/>
+            <Description resid="GetStarted.Desc"/>
+            <LearnMoreUrl resid="Support.Url"/>
+          </GetStarted>
+          <ExtensionPoint xsi:type="PrimaryCommandSurface">
+            <OfficeTab id="TabHome">
+              <Group id="KJFit.Group">
+                <Label resid="Group.Label"/>
+                <Icon>
+                  <bt:Image size="16" resid="Icon.16"/>
+                  <bt:Image size="32" resid="Icon.32"/>
+                  <bt:Image size="80" resid="Icon.80"/>
+                </Icon>
+                <Control xsi:type="Button" id="KJFit.ShowPane">
+                  <Label resid="Button.Label"/>
+                  <Supertip>
+                    <Title resid="Button.Label"/>
+                    <Description resid="Button.Tip"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.16"/>
+                    <bt:Image size="32" resid="Icon.32"/>
+                    <bt:Image size="80" resid="Icon.80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>KJFit.Taskpane</TaskpaneId>
+                    <SourceLocation resid="Taskpane.Url"/>
+                  </Action>
+                </Control>
+              </Group>
+            </OfficeTab>
+          </ExtensionPoint>
+        </DesktopFormFactor>
+      </Host>
+    </Hosts>
+    <Resources>
+      <bt:Images>
+        <bt:Image id="Icon.16" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/icon-16.png"/>
+        <bt:Image id="Icon.32" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/icon-32.png"/>
+        <bt:Image id="Icon.80" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/icon-80.png"/>
+      </bt:Images>
+      <bt:Urls>
+        <bt:Url id="Taskpane.Url" DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/app/fit.html"/>
+        <bt:Url id="Support.Url" DefaultValue="https://github.com/psjeon-rtg/kj-tolerance-tools"/>
+      </bt:Urls>
+      <bt:ShortStrings>
+        <bt:String id="GetStarted.Title" DefaultValue="KJ Fit Studio"/>
+        <bt:String id="Group.Label" DefaultValue="공차"/>
+        <bt:String id="Button.Label" DefaultValue="끼워맞춤"/>
+      </bt:ShortStrings>
+      <bt:LongStrings>
+        <bt:String id="GetStarted.Desc" DefaultValue="홈 탭 [공차] 그룹의 [끼워맞춤] 버튼을 누르세요."/>
+        <bt:String id="Button.Tip" DefaultValue="ISO 286 공차역·끼워맞춤 계산 작업창을 엽니다."/>
+      </bt:LongStrings>
+    </Resources>
+  </VersionOverrides>
+</OfficeApp>
