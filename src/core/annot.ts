@@ -41,10 +41,25 @@ export function needsRotation(p: Prim): boolean {
   if (p.type === "line") {
     const dx = p.x2 - p.x1;
     const dy = p.y2 - p.y1;
-    // 왼쪽 위→오른쪽 아래 방향 대각선은 상자 하나로 그릴 수 있음. 반대 대각선만 회전 필요
-    return dx !== 0 && dy !== 0 && Math.sign(dx) !== Math.sign(dy);
+    // 선은 모두 가는 사각형으로 그리므로(선 도형은 사용자 기본 화살표가 붙을 수 있음) 대각선은 회전 필요
+    return dx !== 0 && dy !== 0;
   }
   return false;
+}
+
+/** 선 → 가는 사각형 조각(중심·길이·각도°, 시계 방향). 점선은 조각 여러 개 */
+export function lineBars(p: Extract<Prim, { type: "line" }>, dash = 3, gap = 2): { cx: number; cy: number; len: number; angle: number }[] {
+  const dx = p.x2 - p.x1, dy = p.y2 - p.y1;
+  const L = Math.hypot(dx, dy);
+  if (L === 0) return [];
+  const ux = dx / L, uy = dy / L;
+  let angle = Math.round(((Math.atan2(dy, dx) * 180) / Math.PI) * 100) / 100;
+  if (angle < 0) angle += 360;
+  const seg = (a: number, b: number) => ({ cx: p.x1 + (ux * (a + b)) / 2, cy: p.y1 + (uy * (a + b)) / 2, len: b - a, angle });
+  if (!p.dashed) return [seg(0, L)];
+  const out: ReturnType<typeof seg>[] = [];
+  for (let a = 0; a < L; a += dash + gap) out.push(seg(a, Math.min(a + dash, L)));
+  return out;
 }
 
 export const rotationFor = (apex: Dir) => ANGLE[apex];
@@ -132,10 +147,7 @@ export interface DatumTargetGeom {
   dir: Dir;
   leader: number;
   dashed: boolean;
-  /** 꼬리(원에서 먼 쪽) 끝단 */
   end: TargetEnd;
-  /** 머리(원 쪽) 끝단. 생략 시 없음 */
-  head?: TargetEnd;
 }
 
 /** 원(가로선으로 위·아래 나눔) + 연결선 + 끝단 */
@@ -155,16 +167,11 @@ export function datumTargetPrims(g: DatumTargetGeom, fontSize: number): Prim[] {
   const end = [start[0] + ux * g.leader, start[1] + uy * g.leader];
   if (g.leader > 0)
     prims.push({ type: "line", name: "KJ_DTGT:line", x1: r2(start[0]), y1: r2(start[1]), x2: r2(end[0]), y2: r2(end[1]), dashed: g.dashed });
-  const aw = Math.round(f * 0.6);
-  const ah = Math.round(f * 0.8);
-  const dotR = Math.max(1.5, f * 0.2);
-  // 꼬리: 화살표 끝이 선 끝(방향 dir)
-  if (g.end === "dot") prims.push({ type: "dot", name: "KJ_DTGT:dot", cx: r2(end[0]), cy: r2(end[1]), r: dotR });
-  if (g.end === "arrow")
+  if (g.end === "dot") prims.push({ type: "dot", name: "KJ_DTGT:dot", cx: r2(end[0]), cy: r2(end[1]), r: Math.max(1.5, f * 0.2) });
+  if (g.end === "arrow") {
+    const aw = Math.round(f * 0.6);
+    const ah = Math.round(f * 0.8);
     prims.push({ type: "triangle", name: "KJ_DTGT:arrow", cx: r2(end[0] - ux * ah / 2), cy: r2(end[1] - uy * ah / 2), w: aw, h: ah, apex: g.dir, filled: true });
-  // 머리: 원 둘레에 닿고 원을 향함
-  if (g.leader > 0 && g.head === "dot") prims.push({ type: "dot", name: "KJ_DTGT:headDot", cx: r2(start[0]), cy: r2(start[1]), r: dotR });
-  if (g.leader > 0 && g.head === "arrow")
-    prims.push({ type: "triangle", name: "KJ_DTGT:headArrow", cx: r2(start[0] + ux * ah / 2), cy: r2(start[1] + uy * ah / 2), w: aw, h: ah, apex: opposite(g.dir), filled: true });
+  }
   return prims;
 }

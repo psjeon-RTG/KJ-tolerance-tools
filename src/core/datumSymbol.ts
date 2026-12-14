@@ -43,14 +43,11 @@ export interface DatumTargetData {
   dir: Dir;
   leader: number;
   dashed: boolean;
-  /** 꼬리(원에서 먼 쪽) 끝단 */
   end: TargetEnd;
-  /** 머리(원 쪽) 끝단 */
-  head: TargetEnd;
 }
 
 export function defaultDatumTarget(std: Standard = "ASME"): DatumTargetData {
-  return { v: 1, std, sizePrefix: "Ø", size: "", label: "A1", dir: "DL", leader: 32, dashed: false, end: "none", head: "none" };
+  return { v: 1, std, sizePrefix: "Ø", size: "", label: "A1", dir: "DL", leader: 32, dashed: false, end: "none" };
 }
 
 export const targetSizeText = (d: DatumTargetData) => (d.size.trim() ? d.sizePrefix + d.size.trim() : "");

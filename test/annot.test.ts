@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DIRS, datumFeaturePrims, datumTargetPrims, needsRotation, normalize, type Prim } from "../src/core/annot";
+import { DIRS, datumFeaturePrims, datumTargetPrims, lineBars, needsRotation, normalize, type Prim } from "../src/core/annot";
 import { defaultDatumTarget, validateDatumTarget } from "../src/core/datumSymbol";
 
 const f = 12;
@@ -42,9 +42,21 @@ describe("데이텀 타겟 기호", () => {
     const ps = datumTargetPrims(g, f);
     expect(ps.map((p) => p.name)).toEqual(["KJ_DTGT:circle", "KJ_DTGT:divider", "KJ_DTGT:size", "KJ_DTGT:label", "KJ_DTGT:line"]);
   });
-  it("왼쪽 아래 연결선은 회전 필요, 오른쪽 아래는 불필요", () => {
+  it("대각선 연결선은 회전 필요, 수직은 불필요", () => {
     expect(datumTargetPrims(g, f).some(needsRotation)).toBe(true);
-    expect(datumTargetPrims({ ...g, dir: "DR" }, f).some(needsRotation)).toBe(false);
+    expect(datumTargetPrims({ ...g, dir: "DR" }, f).some(needsRotation)).toBe(true);
+    expect(datumTargetPrims({ ...g, dir: "D" }, f).some(needsRotation)).toBe(false);
+  });
+  it("선 → 사각형 조각: 실선 1개, 점선 여러 개, 각도", () => {
+    const solid = lineBars({ type: "line", name: "l", x1: 0, y1: 0, x2: 10, y2: 10, dashed: false });
+    expect(solid).toHaveLength(1);
+    expect(solid[0].angle).toBe(45);
+    expect(solid[0].len).toBeCloseTo(Math.hypot(10, 10));
+    expect(solid[0].cx).toBeCloseTo(5);
+    expect(lineBars({ type: "line", name: "l", x1: 0, y1: 0, x2: -10, y2: 10, dashed: false })[0].angle).toBe(135);
+    const dashed = lineBars({ type: "line", name: "l", x1: 0, y1: 0, x2: 0, y2: 20, dashed: true });
+    expect(dashed.length).toBe(4);
+    expect(dashed[0].angle).toBe(90);
   });
   it("연결선이 원 둘레에서 시작", () => {
     const ps = datumTargetPrims({ ...g, dir: "R" }, f);
@@ -56,18 +68,6 @@ describe("데이텀 타겟 기호", () => {
     expect(datumTargetPrims({ ...g, end: "dot" }, f).some((p) => p.type === "dot")).toBe(true);
     const arrow = get(datumTargetPrims({ ...g, dir: "D", end: "arrow" }, f), "triangle");
     expect(arrow.apex).toBe("D");
-  });
-  it("머리·꼬리 화살표 동시", () => {
-    const ps = datumTargetPrims({ ...g, dir: "R", head: "arrow", end: "arrow" }, f);
-    const head = ps.find((p) => p.name === "KJ_DTGT:headArrow") as Extract<Prim, { type: "triangle" }>;
-    const tail = ps.find((p) => p.name === "KJ_DTGT:arrow") as Extract<Prim, { type: "triangle" }>;
-    const c = get(ps, "ellipse");
-    expect(head.apex).toBe("L");
-    expect(tail.apex).toBe("R");
-    // 머리 화살표 끝이 원 둘레에 닿음
-    expect(head.cx - head.h / 2).toBeCloseTo(c.x + c.w, 1);
-    expect(datumTargetPrims({ ...g, head: "dot" }, f).some((p) => p.name === "KJ_DTGT:headDot")).toBe(true);
-    expect(datumTargetPrims({ ...g, leader: 0, head: "arrow" }, f).some((p) => p.name === "KJ_DTGT:headArrow")).toBe(false);
   });
   it("normalize: 모두 0 이상 좌표", () => {
     const { prims, width, height } = normalize(datumTargetPrims(g, f));
