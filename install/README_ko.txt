@@ -14,5 +14,5 @@ KJ GD&T Studio (PowerPoint 애드인) 설치
 - 기능 업데이트는 자동이다(다시 설치할 필요 없음). 리본 버튼이 바뀌는 업데이트만 install.bat 재실행.
 - 지우려면 [uninstall.bat]를 실행한다. 두 애드인을 모두 지우면 공유도 해제된다.
 - PowerPoint용과 엑셀용은 같은 C:\KJAddin 폴더를 함께 쓴다.
-- 그림 설치 설명: 이 폴더의 KJ-GDT-Studio_설치가이드.pdf (PowerPoint를 닫은 채로 볼 수 있음)
-- 사용법: KJ-GDT-Studio_사용가이드.pptx
+- 그림 설치 설명: zip과 함께 받은 KJ-GDT-Studio_설치가이드.pdf
+- 사용법: 이 폴더의 KJ-GDT-Studio_사용가이드.pdf
