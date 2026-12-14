@@ -155,7 +155,7 @@ export function initDatumPanel(setStatus: SetStatus, officeReady: boolean) {
     }),
   );
   if (!officeReady) return;
-  for (const id of ["datum-insert", "datum-load"]) $<HTMLButtonElement>(id).disabled = false;
+  for (const id of ["datum-insert", "datum-load", "datum-apply"]) $<HTMLButtonElement>(id).disabled = false;
 
   $("datum-insert").addEventListener("click", () =>
     run("#tab-datum", setStatus, async () => {
