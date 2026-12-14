@@ -17,6 +17,8 @@ goto done
 :keep
 echo 다른 KJ 애드인이 남아 있어 공유 폴더와 카탈로그 등록은 그대로 둡니다.
 :done
+rem Office가 이미 추가한 애드인 정보(캐시)를 지워야 탭이 바로 사라진다
+if exist "%LOCALAPPDATA%\Microsoft\Office\16.0\Wef" rmdir /S /Q "%LOCALAPPDATA%\Microsoft\Office\16.0\Wef" >nul 2>&1
 echo.
 echo 제거 완료. PowerPoint를 다시 실행하면 [GD^&T] 탭이 사라집니다.
 echo C:\KJAddin 폴더는 남겨 둡니다. 필요 없으면 직접 지우세요.
