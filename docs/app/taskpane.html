@@ -7,7 +7,7 @@
   <title>KJ GD&amp;T Studio</title>
   <!-- Office.js 는 Microsoft CDN에서 받아야 한다(번들에 넣지 않음). -->
   <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
-  <script type="module" crossorigin src="./assets/taskpane-OKlv9TIv.js"></script>
+  <script type="module" crossorigin src="./assets/taskpane-Cn-1SCcR.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/tabs-CE8aQI1B.js">
   <link rel="stylesheet" crossorigin href="./assets/tabs-B1hBm7u-.css">
 </head>
@@ -39,14 +39,19 @@
         <label class="field">구조
           <select id="structure">
             <option value="single">단일 (1행)</option>
-            <option value="composite">복합 (기호 1칸, 2행)</option>
-            <option value="twoSingle">단일 2개 (각 행 기호)</option>
+            <option value="composite">복합 (기호 1칸, 2행 이상)</option>
+            <option value="twoSingle">다중 단일 (행마다 기호)</option>
           </select>
         </label>
       </div>
 
       <fieldset id="row1" class="rowform"></fieldset>
-      <fieldset id="row2" class="rowform" hidden></fieldset>
+      <div id="lower-rows"></div>
+      <div class="row" id="row-btns" hidden>
+        <button type="button" id="btn-row-add">행 추가</button>
+        <button type="button" id="btn-row-del">마지막 행 삭제</button>
+        <span class="muted" id="row-count"></span>
+      </div>
 
       <details class="field" id="extras">
         <summary>크기 치수 · 주석</summary>

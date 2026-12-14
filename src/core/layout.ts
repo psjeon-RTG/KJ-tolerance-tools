@@ -1,5 +1,5 @@
 /** 기입틀·데이텀 기호의 도형 배치 계산과 겹치지 않는 삽입 위치 계산(단위: pt). */
-import { allCells, type Cell, type CellRole, type FcfData, type GlyphScale } from "./fcf";
+import { allCells, frameRows, isSymRole, isTolRole, roleRow, type Cell, type CellRole, type FcfData, type GlyphScale } from "./fcf";
 import { isCircledGlyph } from "./symbols";
 
 export interface Rect {
@@ -50,7 +50,7 @@ export const rowHeight = (f: number) => Math.round(f * 1.9);
 const lineHeight = (f: number) => Math.round(f * 1.6);
 
 function cellWidth(c: Cell, f: number, h: number): number {
-  const min = c.role === "tol" || c.role === "tol2" ? h * 1.6 : h;
+  const min = isTolRole(c.role) ? h * 1.6 : h;
   return Math.round(Math.max(min, textWidth(c, f) + f * 0.7));
 }
 
@@ -60,8 +60,6 @@ export interface Item extends Rect {
   kind: "cell" | "text";
   cell: Cell;
 }
-
-const SYM: CellRole[] = ["sym", "sym2"];
 
 /**
  * 기입틀 전체 배치. 원점(0,0) 기준 상대 좌표.
@@ -80,37 +78,35 @@ export function layoutFcf(d: FcfData, fontSize: number, scale: GlyphScale): { it
   const top = get("top");
   const y0 = top ? lh : 0;
 
-  const row1 = cells.filter((c) => ["sym", "tol", "d1", "d2", "d3"].includes(c.role));
-  const row2 = cells.filter((c) => ["sym2", "tol2", "e1", "e2", "e3"].includes(c.role));
-  const two = d.structure !== "single" && row2.length > 0;
+  const nRows = frameRows(d).length;
+  const byRow = Array.from({ length: nRows }, (_, i) => cells.filter((c) => roleRow(c.role) === i + 1));
+  const rows = byRow.filter((r) => r.length > 0);
 
   let x0 = 0;
-  let r1 = row1;
-  if (d.structure === "composite" && two) {
-    // 기호 칸 하나가 두 행을 차지
-    const sym = row1[0];
+  if (d.structure === "composite" && rows.length > 1) {
+    // 기호 칸 하나가 모든 행을 차지
+    const sym = rows[0][0];
     const w = cellWidth(sym, f, h);
-    items.push({ role: sym.role, kind: "cell", cell: sym, left: 0, top: y0, width: w, height: h * 2 });
+    items.push({ role: sym.role, kind: "cell", cell: sym, left: 0, top: y0, width: w, height: h * rows.length });
     x0 = w;
-    r1 = row1.slice(1);
+    rows[0] = rows[0].slice(1);
   }
   // 열 폭: 같은 순번 칸끼리 최대값
-  const rows = two ? [r1, row2] : [r1];
   const ncol = Math.max(...rows.map((r) => r.length));
   const colW = Array.from({ length: ncol }, (_, i) =>
     Math.max(...rows.map((r) => (r[i] ? cellWidth(r[i], f, h) : 0))),
   );
-  // 기호 칸은 정사각형 유지(twoSingle 첫 열)
+  // 기호 칸은 정사각형 유지(다중 구조 첫 열)
   rows.forEach((r, ri) => {
     let x = x0;
     r.forEach((c, i) => {
-      const w = SYM.includes(c.role) ? Math.max(h, cellWidth(c, f, h), colW[i]) : colW[i];
+      const w = isSymRole(c.role) ? Math.max(h, cellWidth(c, f, h), colW[i]) : colW[i];
       items.push({ role: c.role, kind: "cell", cell: c, left: x, top: y0 + ri * h, width: w, height: h });
       x += w;
     });
   });
   const frameW = Math.max(...items.map((it) => it.left + it.width));
-  const frameBottom = y0 + (two ? 2 : 1) * h;
+  const frameBottom = y0 + rows.length * h;
 
   if (top) items.push({ role: "top", kind: "text", cell: top, left: 0, top: 0, width: Math.max(frameW, Math.round(textWidth(top, f) + f)), height: lh });
   const right = get("right");

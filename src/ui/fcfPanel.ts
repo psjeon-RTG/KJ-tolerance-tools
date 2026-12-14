@@ -1,6 +1,9 @@
 import {
+  MAX_FCF_ROWS,
   SIZE_PREFIXES,
   defaultFcf,
+  frameRows,
+  newLowerRow,
   validate,
   type FcfData,
   type FcfRow,
@@ -23,9 +26,9 @@ import { showLoadedDatum, showLoadedTarget } from "./datumPanel";
 let data: FcfData = defaultFcf(shared.std);
 let loadedGroupId: string | null = null;
 
-/** 한 행 입력칸 묶음(1행·2행 공통) */
+/** 한 행 입력칸 묶음(모든 행 공통) */
 class RowForm {
-  constructor(private root: HTMLElement, private n: 1 | 2) {}
+  constructor(private root: HTMLElement, private n: number) {}
   private q = <T extends HTMLElement = HTMLInputElement>(name: string) => this.root.querySelector(`[data-f="${name}"]`) as T;
 
   build(std: Standard, showChar: boolean, onChange: () => void) {
@@ -58,7 +61,7 @@ class RowForm {
     const charLabel = el("label", { className: "field" }, "기하특성", charSel);
     charLabel.hidden = !showChar;
     this.root.replaceChildren(
-      el("legend", { textContent: this.n === 1 ? "1행" : "2행" }),
+      el("legend", { textContent: `${this.n}행` }),
       charLabel,
       el("div", { className: "row" },
         el("label", { className: "chk" }, dia, " Ø"),
@@ -100,18 +103,39 @@ class RowForm {
 }
 
 const row1 = new RowForm($("row1"), 1);
-const row2 = new RowForm($("row2"), 2);
+let lowerForms: RowForm[] = [];
+
+/** 아래 행(2행~) 목록: data.row2 + data.more */
+const lowerRows = (): FcfRow[] => (data.structure === "single" ? [] : [data.row2, ...data.more]);
 
 function rebuild() {
   const std = data.std;
   const allowed = characteristicsFor(std).map((c) => c.key);
-  if (!allowed.includes(data.characteristic)) data.characteristic = allowed[0];
-  if (!allowed.includes(data.row2.characteristic)) data.row2.characteristic = allowed[0];
   const okMods = modifiersFor(TOLERANCE_MODIFIERS, std).map((m) => m.id);
-  data.modifiers = data.modifiers.filter((m) => okMods.includes(m));
-  data.row2.modifiers = data.row2.modifiers.filter((m) => okMods.includes(m));
+  for (const r of [data, data.row2, ...data.more]) {
+    if (!allowed.includes(r.characteristic)) r.characteristic = allowed[0];
+    r.modifiers = r.modifiers.filter((m) => okMods.includes(m));
+  }
   row1.build(std, true, readForm);
-  row2.build(std, data.structure === "twoSingle", readForm);
+  const box = $("lower-rows");
+  box.replaceChildren();
+  lowerForms = lowerRows().map((_, i) => {
+    const fs = el("fieldset", { className: "rowform" });
+    box.append(fs);
+    const f = new RowForm(fs, i + 2);
+    f.build(std, data.structure === "twoSingle", readForm);
+    return f;
+  });
+  const n = frameRows(data).length;
+  $("row-btns").hidden = data.structure === "single";
+  $<HTMLButtonElement>("btn-row-add").disabled = n >= MAX_FCF_ROWS;
+  $<HTMLButtonElement>("btn-row-del").disabled = n <= 2;
+  $("row-count").textContent = `${n}행 / 최대 ${MAX_FCF_ROWS}행`;
+}
+
+function readRows() {
+  row1.read(data);
+  lowerRows().forEach((r, i) => lowerForms[i]?.read(r));
 }
 
 /** data → 입력칸 */
@@ -121,8 +145,7 @@ function writeForm() {
   shared.setStd(data.std);
   rebuild();
   row1.write(data);
-  row2.write(data.row2);
-  $("row2").hidden = data.structure === "single";
+  lowerRows().forEach((r, i) => lowerForms[i].write(r));
   $("size-on").checked = data.size.enabled;
   $<HTMLSelectElement>("size-prefix").value = data.size.prefix;
   $("size-nominal").value = data.size.nominal;
@@ -146,16 +169,14 @@ function readForm() {
   const std = $<HTMLSelectElement>("standard").value as Standard;
   const structure = $<HTMLSelectElement>("structure").value as FcfStructure;
   if (std !== data.std || structure !== data.structure) {
-    row1.read(data);
-    row2.read(data.row2);
+    readRows();
     data.std = std;
     data.structure = structure;
     writeForm();
     return;
   }
-  row1.read(data);
-  row2.read(data.row2);
-  if (data.structure === "composite") data.row2.characteristic = data.characteristic;
+  readRows();
+  if (data.structure === "composite") for (const r of lowerRows()) r.characteristic = data.characteristic;
   data.size = {
     enabled: $("size-on").checked,
     prefix: $<HTMLSelectElement>("size-prefix").value,
@@ -226,6 +247,12 @@ const ROLE_NAME: Record<string, string> = {
   sym: "1행 기호", tol: "1행 공차", d1: "1행 1차 데이텀", d2: "1행 2차 데이텀", d3: "1행 3차 데이텀",
   sym2: "2행 기호", tol2: "2행 공차", e1: "2행 1차 데이텀", e2: "2행 2차 데이텀", e3: "2행 3차 데이텀",
 };
+const roleName = (r: string) => {
+  if (ROLE_NAME[r]) return ROLE_NAME[r];
+  const m = /^(sym|tol)(\d+)$/.exec(r) ?? /^r(\d+)d(\d)$/.exec(r);
+  if (!m) return r;
+  return m[1] === "sym" ? `${m[2]}행 기호` : m[1] === "tol" ? `${m[2]}행 공차` : `${m[1]}행 ${m[2]}차 데이텀`;
+};
 
 /** 작업창 기입틀 탭 초기화. officeReady=false 면 버튼을 잠가 둔다. */
 export function initFcfPanel(setStatus: SetStatus, officeReady: boolean) {
@@ -234,6 +261,18 @@ export function initFcfPanel(setStatus: SetStatus, officeReady: boolean) {
   document.querySelectorAll<HTMLElement>("#tab-fcf > .row input, #tab-fcf > .row select, #extras input, #extras select, #tab-fcf details input").forEach((x) => {
     x.addEventListener("input", readForm);
     x.addEventListener("change", readForm);
+  });
+  $("btn-row-add").addEventListener("click", () => {
+    readRows();
+    if (frameRows(data).length >= MAX_FCF_ROWS) return;
+    const rows = lowerRows();
+    data.more.push(newLowerRow(rows[rows.length - 1]));
+    writeForm();
+  });
+  $("btn-row-del").addEventListener("click", () => {
+    readRows();
+    if (data.more.length) data.more.pop();
+    writeForm();
   });
   // 데이텀 탭에서 규격을 바꿨으면 FCF에도 반영
   document.querySelector('.tabs button[data-tab="fcf"]')?.addEventListener("click", () => {
@@ -268,7 +307,7 @@ export function initFcfPanel(setStatus: SetStatus, officeReady: boolean) {
       data = r.data;
       writeForm();
       const note = r.fallbackRoles.length
-        ? `슬라이드 글자를 해석하지 못한 칸(${r.fallbackRoles.map((x) => ROLE_NAME[x] ?? x).join(", ")})은 저장값을 사용했습니다.`
+        ? `슬라이드 글자를 해석하지 못한 칸(${r.fallbackRoles.map(roleName).join(", ")})은 저장값을 사용했습니다.`
         : "";
       setLoaded(r.groupId, note);
       return "불러왔습니다. 고친 뒤 [선택한 FCF에 적용]을 누르세요.";

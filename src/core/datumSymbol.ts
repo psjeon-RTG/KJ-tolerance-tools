@@ -79,7 +79,18 @@ export const deserializeTarget = (s: string) => parseJson<DatumTargetData>(s, de
 export type SymbolGroup = "공통 · ASME / ISO" | "ASME · Y14.5-2018" | "ISO · GPS";
 
 /** 특수기호 목록(커서 위치 삽입용). 근거: ASME Y14.5-2018 기호표, ISO 1101·ISO 5459·ISO 129-1 */
-export const SPECIAL_SYMBOLS: { glyph: string; name: string; group: SymbolGroup }[] = [
+export interface SpecialSymbol {
+  glyph: string;
+  name: string;
+  group: SymbolGroup;
+  /** 테두리 도형. hex = 육각형(ASME Y14.5-2018 기호표: ST 통계적 공차, CF 연속 형체) */
+  frame?: "hex";
+}
+
+/** 육각형 테두리로 그리는 기호 */
+export const HEX_SYMBOLS = ["ST", "CF"];
+
+export const SPECIAL_SYMBOLS: SpecialSymbol[] = [
   ...([
     ["±", "플러스마이너스"], ["Ø", "지름"], ["SØ", "구 지름"], ["Ⓜ", "최대실체"], ["Ⓛ", "최소실체"],
     ["Ⓟ", "돌출 공차역"], ["Ⓕ", "자유 상태"], ["Ⓣ", "접평면"], ["R", "반지름"], ["SR", "구 반지름"],
@@ -91,8 +102,10 @@ export const SPECIAL_SYMBOLS: { glyph: string; name: string; group: SymbolGroup 
   ] as const).map(([glyph, name]) => ({ glyph, name, group: "공통 · ASME / ISO" as SymbolGroup })),
   ...([
     ["Ⓤ", "비대칭 공차역"], ["ST", "통계적 공차"], ["CF", "연속 형체"], ["Ⓘ", "독립성"],
-    ["△", "삼각형"], ["▷", "데이텀 이동"],
-  ] as const).map(([glyph, name]) => ({ glyph, name, group: "ASME · Y14.5-2018" as SymbolGroup })),
+    ["△", "동적 윤곽(dynamic profile)"], ["▷", "데이텀 이동"],
+  ] as const).map(([glyph, name]) => ({
+    glyph, name, group: "ASME · Y14.5-2018" as SymbolGroup, ...(HEX_SYMBOLS.includes(glyph) ? { frame: "hex" as const } : {}),
+  })),
   ...([
     ["Ⓔ", "포락 조건"], ["Ⓡ", "상호 요구사항"], ["CZ", "공통 공차역"], ["CZR", "회전 공통 공차역"], ["SZ", "개별 공차역"],
     ["SIM", "동시 요구사항"], ["UF", "결합 형체"], ["UZ", "오프셋 공차역"], ["ACS", "임의 단면"],

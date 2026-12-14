@@ -19,7 +19,46 @@ describe("표 1 IT 값", () => {
   });
   it("범위 밖", () => {
     expect(() => itValue("7", 0)).toThrow();
-    expect(() => itValue("7", 501)).toThrow(/500/);
+    expect(() => itValue("7", 3151)).toThrow(/3150/);
+  });
+});
+
+describe("500 mm 초과 ~ 3150 mm (표 1~5 계속)", () => {
+  it("IT 값", () => {
+    expect(itValue("7", 600)).toBe(70);
+    expect(itValue("7", 630.001)).toBe(80);
+    expect(itValue("1", 3150)).toBe(26);
+    expect(itValue("18", 3150)).toBe(33000);
+    expect(() => itValue("0", 600)).toThrow(/IT1~IT18/);
+  });
+  it("구멍·축 한계 편차", () => {
+    expect(t(600, "H7")).toEqual([70, 0]);
+    expect(t(600, "g6")).toEqual([-22, -66]);
+    expect(t(600, "f7")).toEqual([-76, -146]);
+    expect(t(600, "K7")).toEqual([0, -70]);
+    expect(t(600, "k6")).toEqual([44, 0]);
+    expect(t(600, "M7")).toEqual([-26, -96]);
+    expect(t(600, "n6")).toEqual([88, 44]);
+    expect(t(600, "P7")).toEqual([-78, -148]);
+    expect(t(1500, "s6")).toEqual([798, 720]);
+    expect(t(1500, "S7")).toEqual([-720, -845]);
+    expect(t(3000, "u6")).toEqual([3335, 3200]);
+    expect(t(1000, "JS8")).toEqual([70, -70]);
+  });
+  it("구멍 = 축 부호 반대(Δ 없음)", () => {
+    for (const L of ["D", "E", "F", "G", "H", "K", "M", "N", "P", "R", "S", "T", "U"]) {
+      const hole = tolerance(800, `${L}7`), shaft = tolerance(800, `${L.toLowerCase()}7`);
+      expect(hole.fundamental + shaft.fundamental).toBe(0);
+    }
+  });
+  it("규정 없는 기호", () => {
+    expect(() => tolerance(600, "A9")).toThrow(/500 mm 초과/);
+    expect(() => tolerance(600, "j6")).toThrow(/500 mm 초과/);
+    expect(() => tolerance(600, "x7")).toThrow(/500 mm 초과/);
+  });
+  it("끼워맞춤 H7/g6 @1000", () => {
+    const f = fit(1000, "H7/g6");
+    expect([f.maxClearance, f.minClearance]).toEqual([90 + 26 + 56, 26]);
   });
 });
 

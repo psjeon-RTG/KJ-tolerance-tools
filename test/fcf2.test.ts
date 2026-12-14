@@ -125,3 +125,65 @@ describe("데이텀 기호 검사", () => {
     expect(validateDatumSymbol(defaultDatumSymbol())).toEqual([]);
   });
 });
+
+describe("3행 이상 FCF", () => {
+  const three = (structure: FcfData["structure"]): FcfData => {
+    const d = defaultFcf();
+    d.structure = structure;
+    d.tolerance = "0.8";
+    d.row2 = { ...d.row2, tolerance: "0.3", datums: [{ ref: "A", modifiers: [] }, { ref: "B", modifiers: [] }, { ref: "", modifiers: [] }] };
+    d.more = [{ ...d.row2, tolerance: "0.1", datums: [{ ref: "A", modifiers: [] }, { ref: "", modifiers: [] }, { ref: "", modifiers: [] }] }];
+    return d;
+  };
+  it("복합: 기호 칸이 3행 높이, 3행 칸은 2행 아래", () => {
+    const { items } = layoutFcf(three("composite"), 12, scale);
+    const sym = items.find((i) => i.role === "sym")!;
+    const tol2 = items.find((i) => i.role === "tol2")!;
+    const tol3 = items.find((i) => i.role === "tol3")!;
+    expect(sym.height).toBe(tol2.height * 3);
+    expect(tol3.top).toBe(tol2.top + tol2.height);
+    expect(tol3.left).toBe(tol2.left);
+    expect(items.some((i) => i.role === "sym3")).toBe(false);
+    expect(validate(three("composite"))).toEqual([]);
+  });
+  it("다중 단일: 3행도 기호 칸", () => {
+    const d = three("twoSingle");
+    const roles = allCells(d, scale).map((c) => c.role);
+    expect(roles).toContain("sym3");
+    expect(roles).toContain("r3d1");
+  });
+  it("복합 3행 공차가 2행 이상이면 경고", () => {
+    const d = three("composite");
+    d.more[0].tolerance = "0.3";
+    expect(validate(d).join()).toMatch(/3행 공차는 2행보다/);
+  });
+  it("슬라이드 글자 우선 재편집(3행)", () => {
+    const d = three("composite");
+    const tx = texts(d);
+    tx.tol3 = "Ø0.05Ⓜ";
+    const r = mergeSlideText(d, tx);
+    expect(r.fallbackRoles).toEqual([]);
+    expect(r.data.more[0].tolerance).toBe("0.05");
+  });
+  it("예전 저장값(more 없음)은 빈 목록", () => {
+    const old = JSON.stringify({ ...defaultFcf(), more: undefined });
+    expect(deserialize(old)!.more).toEqual([]);
+  });
+});
+
+describe("특수기호·수정기호 보완", () => {
+  it("ST·CF 육각형, △ 동적 윤곽", async () => {
+    const { SPECIAL_SYMBOLS } = await import("../src/core/datumSymbol");
+    expect(SPECIAL_SYMBOLS.filter((s) => s.frame === "hex").map((s) => s.glyph)).toEqual(["ST", "CF"]);
+    expect(SPECIAL_SYMBOLS.find((s) => s.glyph === "△")!.name).toMatch(/동적 윤곽/);
+  });
+  it("△는 윤곽도에만", () => {
+    const d = defaultFcf();
+    d.modifiers = ["D"];
+    expect(validate(d).join()).toMatch(/동적 윤곽/);
+    d.characteristic = "profileSurface";
+    d.diameter = false;
+    expect(validate(d).join()).not.toMatch(/동적 윤곽/);
+    expect(cellText(allCells(d, scale).find((c) => c.role === "tol")!)).toBe("0.1 △");
+  });
+});
