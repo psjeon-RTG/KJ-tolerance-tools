@@ -4,12 +4,12 @@
 
 | 애드인 | 프로그램 | 매니페스트 | 설치 가이드 |
 | --- | --- | --- | --- |
-| 광진 GD&T 기입틀 | PowerPoint | `docs/kj-fcf.xml` | [INSTALL_FCF_ko.md](INSTALL_FCF_ko.md) |
+| KJ GD&T Studio (기입틀·데이텀·특수기호) | PowerPoint | `docs/kj-fcf.xml` | [INSTALL_FCF_ko.md](INSTALL_FCF_ko.md) |
 | 광진 공차 계산 | 엑셀 | (M4에서 추가) | (M4에서 추가) |
 
 두 애드인은 같은 저장소의 계산 코어(`src/core/`)를 공유한다.
 
-## 현재 상태: 0.5.2 (M2.1 데이텀 기호 보완)
+## 현재 상태: 0.6.0 (이름 변경: KJ GD&T Studio)
 - 기입틀(FCF): 규격별 기호 세트(ASME 12종, ISO 14종), 공차·데이텀 수정기호, 입력 검사, 미리보기
 - 구조: 단일 / 복합(기호 1칸, 2행) / 단일 2개
 - 크기 치수 행(Ø10±0.1, 편측 +/−), 앞·뒤·오른쪽·아래 주석(2X, THRU, SEP REQT 등)
