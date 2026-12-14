@@ -1,6 +1,6 @@
 # 설치 요약 (KJ GD&T Studio · KJ Fit Studio)
 
-자세한 그림 설명은 설치 가이드 PDF(`KJ-GDT-Studio_설치가이드.pdf`, `KJ-Fit-Studio_설치가이드.pdf`, 각 zip 안에 포함)를 본다. 설치 중에는 PowerPoint를 닫아야 하므로 PDF로 배포한다.
+자세한 그림 설명은 설치 가이드 PDF(`KJ-GDT-Studio_설치가이드.pdf`, `KJ-Fit-Studio_설치가이드.pdf`, zip과 별도 파일로 배포)를 본다. 설치 중에는 PowerPoint를 닫아야 하므로 PDF로 배포한다.
 사용법은 사용 가이드 PDF(`…_사용가이드.pdf`, 각 zip 안에 포함)를 본다.
 
 ## 방식
