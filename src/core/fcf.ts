@@ -64,11 +64,16 @@ export interface Notes {
   bottom: string;
 }
 
+/** 기입틀 최대 행 수(DCS PowerTools와 같은 8행) */
+export const MAX_FCF_ROWS = 8;
+
 export interface FcfData extends FcfRow {
   v: number;
   std: Standard;
   structure: FcfStructure;
   row2: FcfRow;
+  /** 3행 이후(복합·다중 구조에서만 사용). 최대 MAX_FCF_ROWS − 2개 */
+  more: FcfRow[];
   size: SizeDim;
   notes: Notes;
 }
@@ -100,6 +105,7 @@ export function defaultFcf(std: Standard = "ASME"): FcfData {
       extra: "",
       datums: [{ ref: "A", modifiers: [] }, { ref: "", modifiers: [] }, { ref: "", modifiers: [] }],
     },
+    more: [],
     size: { enabled: false, prefix: "Ø", nominal: "10", tolType: "sym", tol: "0.1", upper: "0.1", lower: "0" },
     notes: { front: "", back: "", right: "", bottom: "" },
   };
@@ -114,6 +120,7 @@ export interface Run {
 export type CellRole =
   | "sym" | "tol" | "d1" | "d2" | "d3"
   | "sym2" | "tol2" | "e1" | "e2" | "e3"
+  | `sym${number}` | `tol${number}` | `r${number}d${number}`
   | "top" | "right" | "bottom";
 
 export interface Cell {
@@ -154,14 +161,44 @@ function mergeRuns(runs: Run[]): Run[] {
   return out;
 }
 
-const ROW_ROLES = {
-  1: { sym: "sym", tol: "tol", d: ["d1", "d2", "d3"] },
-  2: { sym: "sym2", tol: "tol2", d: ["e1", "e2", "e3"] },
-} as const;
+/** n행(1부터)의 칸 이름. 1·2행은 예전 이름을 유지(저장된 슬라이드 호환). */
+export function rowRoles(n: number): { sym: CellRole; tol: CellRole; d: CellRole[] } {
+  if (n === 1) return { sym: "sym", tol: "tol", d: ["d1", "d2", "d3"] };
+  if (n === 2) return { sym: "sym2", tol: "tol2", d: ["e1", "e2", "e3"] };
+  return { sym: `sym${n}`, tol: `tol${n}`, d: [1, 2, 3].map((i) => `r${n}d${i}` as CellRole) };
+}
 
-/** 한 행의 칸 목록. withSym=false 면 기호 칸 생략(복합 기입틀 2행). */
-export function rowCells(row: FcfRow, n: 1 | 2, scale: GlyphScale, withSym = true): Cell[] {
-  const roles = ROW_ROLES[n];
+/** 칸 이름 → 행 번호(기입틀 밖 글자는 0) */
+export function roleRow(role: CellRole): number {
+  if (role === "top" || role === "right" || role === "bottom") return 0;
+  if (["sym", "tol", "d1", "d2", "d3"].includes(role)) return 1;
+  if (["sym2", "tol2", "e1", "e2", "e3"].includes(role)) return 2;
+  const m = /^(?:sym|tol|r)(\d+)/.exec(role);
+  return m ? Number(m[1]) : 0;
+}
+
+export const isSymRole = (role: CellRole) => role === "sym" || /^sym\d+$/.test(role);
+export const isTolRole = (role: CellRole) => role === "tol" || /^tol\d+$/.test(role);
+
+/** 기입틀 행 목록(1행 포함). single 이면 1행만. */
+export function frameRows(d: FcfData): FcfRow[] {
+  if (d.structure === "single") return [d];
+  return [d, d.row2, ...(d.more ?? [])].slice(0, MAX_FCF_ROWS);
+}
+
+/** 새 아래 행 기본값: 바로 위 행을 복사하고 공차를 절반으로(복합 기입틀 관행) */
+export function newLowerRow(above: FcfRow): FcfRow {
+  const t = Number(above.tolerance);
+  return {
+    ...structuredClone(above),
+    tolerance: Number.isFinite(t) && t > 0 ? String(Math.round((t / 2) * 1e4) / 1e4) : above.tolerance,
+    datums: structuredClone(above.datums),
+  };
+}
+
+/** 한 행의 칸 목록. withSym=false 면 기호 칸 생략(복합 기입틀 아래 행). */
+export function rowCells(row: FcfRow, n: number, scale: GlyphScale, withSym = true): Cell[] {
+  const roles = rowRoles(n);
   const cells: Cell[] = [];
   if (withSym) {
     const ch = findCharacteristic(row.characteristic);
@@ -215,7 +252,7 @@ export function allCells(d: FcfData, scale: GlyphScale = DEFAULT_SCALE): Cell[] 
   const top = topText(d);
   if (top) cells.push({ role: "top", runs: [{ text: top, scale: 1 }] });
   cells.push(...rowCells(d, 1, scale, true));
-  if (d.structure !== "single") cells.push(...rowCells(d.row2, 2, scale, d.structure === "twoSingle"));
+  frameRows(d).slice(1).forEach((r, i) => cells.push(...rowCells(r, i + 2, scale, d.structure === "twoSingle")));
   if (d.notes.right.trim()) cells.push({ role: "right", runs: [{ text: d.notes.right.trim(), scale: 1 }] });
   if (d.notes.bottom.trim()) cells.push({ role: "bottom", runs: [{ text: d.notes.bottom.trim(), scale: 1 }] });
   return cells;
@@ -305,8 +342,8 @@ export interface MergeResult {
   fallbackRoles: string[];
 }
 
-function mergeRow(row: FcfRow, std: Standard, texts: Partial<Record<CellRole, string>>, n: 1 | 2, fallback: string[], hasSym: boolean) {
-  const roles = ROW_ROLES[n];
+function mergeRow(row: FcfRow, std: Standard, texts: Partial<Record<CellRole, string>>, n: number, fallback: string[], hasSym: boolean) {
+  const roles = rowRoles(n);
   if (hasSym && texts[roles.sym] !== undefined) {
     const ch = characteristicByGlyph(texts[roles.sym]!);
     if (ch && ch.standards.includes(std)) row.characteristic = ch.key;
@@ -338,13 +375,15 @@ export function mergeSlideText(saved: FcfData, texts: Partial<Record<CellRole, s
   const data: FcfData = structuredClone(saved);
   const fallbackRoles: string[] = [];
   while (data.datums.length < 3) data.datums.push({ ref: "", modifiers: [] });
-  while (data.row2.datums.length < 3) data.row2.datums.push({ ref: "", modifiers: [] });
+  data.more = data.more ?? [];
+  const rows = frameRows(data);
+  for (const r of rows) while (r.datums.length < 3) r.datums.push({ ref: "", modifiers: [] });
 
   mergeRow(data, saved.std, texts, 1, fallbackRoles, true);
-  if (saved.structure !== "single") {
-    mergeRow(data.row2, saved.std, texts, 2, fallbackRoles, saved.structure === "twoSingle");
-    if (saved.structure === "composite") data.row2.characteristic = data.characteristic;
-  }
+  rows.slice(1).forEach((r, i) => {
+    mergeRow(r, saved.std, texts, i + 2, fallbackRoles, saved.structure === "twoSingle");
+    if (saved.structure === "composite") r.characteristic = data.characteristic;
+  });
 
   if (texts.top !== undefined) {
     const p = parseTopLine(texts.top, saved.size);
@@ -386,28 +425,35 @@ function validateRow(row: FcfRow, std: Standard, label: string, checkChar: boole
     if (m && !m.standards.includes(std)) w.push(`${label}${m.glyph}(${m.name})는 ${std} 규격 기호가 아닙니다.`);
   }
   if (row.modifiers.includes("M") && row.modifiers.includes("L")) w.push(`${label}Ⓜ와 Ⓛ는 함께 쓸 수 없습니다.`);
+  if (row.modifiers.includes("D") && !["profileSurface", "profileLine"].includes(ch.key))
+    w.push(`${label}△(동적 윤곽)은 윤곽도에만 씁니다(ASME Y14.5-2018).`);
   if (row.modifiers.includes("P") && !row.extra.trim()) w.push(`${label}Ⓟ(돌출 공차역) 뒤에 돌출 높이를 입력하세요.`);
   return w;
 }
 
 export function validate(d: FcfData): string[] {
-  const two = d.structure !== "single";
-  const w = validateRow(d, d.std, two ? "1행: " : "", true);
-  if (two) {
-    const row2 = d.structure === "composite" ? { ...d.row2, characteristic: d.characteristic } : d.row2;
-    w.push(...validateRow(row2, d.std, "2행: ", d.structure === "twoSingle"));
-  }
+  const rows = frameRows(d);
+  const multi = rows.length > 1;
+  const w = validateRow(d, d.std, multi ? "1행: " : "", true);
+  rows.slice(1).forEach((r, i) => {
+    const row = d.structure === "composite" ? { ...r, characteristic: d.characteristic } : r;
+    w.push(...validateRow(row, d.std, `${i + 2}행: `, d.structure === "twoSingle"));
+  });
+  if ((d.more?.length ?? 0) > MAX_FCF_ROWS - 2) w.push(`FCF는 최대 ${MAX_FCF_ROWS}행까지 넣을 수 있습니다.`);
   if (d.structure === "composite") {
     const ch = findCharacteristic(d.characteristic);
     if (ch && !["position", "profileSurface", "profileLine"].includes(ch.key))
       w.push("복합 FCF는 위치도·윤곽도에 씁니다.");
-    // ASME Y14.5: 복합 기입틀 아래 행 데이텀은 윗행 데이텀을 같은 순서로 반복(일부 생략 가능)
+    // ASME Y14.5-2018 10.5.1: 아래 행 데이텀은 윗행 데이텀을 같은 순서로 반복(일부 생략 가능),
+    // 아래 행으로 갈수록 공차가 작아진다.
     const up = d.datums.map((x) => x.ref.trim()).filter(Boolean);
-    const low = d.row2.datums.map((x) => x.ref.trim()).filter(Boolean);
-    if (low.some((r, i) => up[i] !== r)) w.push("2행 데이텀은 1행 데이텀을 같은 순서로 반복해야 합니다(일부 생략 가능).");
-    const t1 = Number(d.tolerance);
-    const t2 = Number(d.row2.tolerance);
-    if (Number.isFinite(t1) && Number.isFinite(t2) && t2 >= t1) w.push("복합 FCF 2행 공차는 1행보다 작아야 합니다.");
+    rows.slice(1).forEach((r, i) => {
+      const low = r.datums.map((x) => x.ref.trim()).filter(Boolean);
+      if (low.some((x, j) => up[j] !== x)) w.push(`${i + 2}행 데이텀은 1행 데이텀을 같은 순서로 반복해야 합니다(일부 생략 가능).`);
+      const tUp = Number(rows[i].tolerance);
+      const tLow = Number(r.tolerance);
+      if (Number.isFinite(tUp) && Number.isFinite(tLow) && tLow >= tUp) w.push(`복합 FCF ${i + 2}행 공차는 ${i + 1}행보다 작아야 합니다.`);
+    });
   }
   if (d.size.enabled) {
     if (!Number.isFinite(Number(d.size.nominal)) || !d.size.nominal.trim()) w.push("크기 치수 기준값을 숫자로 입력하세요.");
@@ -442,6 +488,7 @@ export function deserialize(s: string): FcfData | null {
       ...base,
       ...o,
       row2: { ...base.row2, ...(o.row2 ?? {}) },
+      more: Array.isArray(o.more) ? o.more.slice(0, MAX_FCF_ROWS - 2).map((r: Partial<FcfRow>) => ({ ...base.row2, ...r })) : [],
       size: { ...base.size, ...(o.size ?? {}) },
       notes: { ...base.notes, ...(o.notes ?? {}) },
       structure: o.structure ?? "single",

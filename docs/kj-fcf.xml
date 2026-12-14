@@ -5,7 +5,7 @@
            xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
            xsi:type="TaskPaneApp">
   <Id>111d3e4e-7b88-4088-b31c-4cd2854c8700</Id>
-  <Version>0.11.0.0</Version>
+  <Version>0.12.0.0</Version>
   <ProviderName>Kwangjin</ProviderName>
   <DefaultLocale>ko-KR</DefaultLocale>
   <DisplayName DefaultValue="KJ GD&amp;T Studio"/>

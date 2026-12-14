@@ -56,6 +56,7 @@ export const TOLERANCE_MODIFIERS: Modifier[] = [
   { id: "F", glyph: "Ⓕ", name: "자유 상태", standards: BOTH, circled: true },
   { id: "T", glyph: "Ⓣ", name: "접평면", standards: ["ASME"], circled: true },
   { id: "U", glyph: "Ⓤ", name: "비대칭 공차역", standards: ["ASME"], circled: true },
+  { id: "D", glyph: "△", name: "동적 윤곽(dynamic profile)", standards: ["ASME"], circled: false },
   { id: "ST", glyph: "ST", name: "통계적 공차", standards: ["ASME"], circled: false },
   { id: "CZ", glyph: "CZ", name: "공통 공차역", standards: ["ISO"], circled: false },
   { id: "SZ", glyph: "SZ", name: "개별 공차역", standards: ["ISO"], circled: false },

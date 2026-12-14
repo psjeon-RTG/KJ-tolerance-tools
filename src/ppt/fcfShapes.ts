@@ -404,6 +404,33 @@ export const replaceDatumSymbol = (groupId: string, data: DatumSymbolData, style
 export const replaceDatumTarget = (groupId: string, data: DatumTargetData, style: DrawStyle = DEFAULT_STYLE) =>
   replaceAt(groupId, (c, s, at) => drawTarget(c, s, data, style, at));
 
+/** 육각형 테두리 기호(ST·CF)를 새 도형으로 넣는다(글자는 도형 안 가운데) */
+export async function insertHexSymbol(glyph: string, style: DrawStyle = DEFAULT_STYLE): Promise<void> {
+  await PowerPoint.run(async (context) => {
+    const slide = await currentSlide(context);
+    const size = { width: Math.round(style.fontSize * 2.4), height: Math.round(style.fontSize * 1.35) };
+    const pos = await findPlace(context, slide, size);
+    const s = slide.shapes.addGeometricShape(PowerPoint.GeometricShapeType.hexagon, { ...pos, ...size });
+    s.name = "KJ_SYM_HEX";
+    s.fill.clear();
+    s.lineFormat.color = "#000000";
+    s.lineFormat.weight = LINE_W;
+    const tf = s.textFrame;
+    tf.leftMargin = 0;
+    tf.rightMargin = 0;
+    tf.topMargin = 0;
+    tf.bottomMargin = 0;
+    tf.wordWrap = false;
+    tf.verticalAlignment = PowerPoint.TextVerticalAlignment.middleCentered;
+    tf.textRange.text = glyph;
+    tf.textRange.paragraphFormat.horizontalAlignment = PowerPoint.ParagraphHorizontalAlignment.center;
+    tf.textRange.font.name = style.font;
+    tf.textRange.font.size = style.fontSize;
+    tf.textRange.font.color = "#000000";
+    await context.sync();
+  });
+}
+
 /**
  * 특수기호를 글자 커서 위치에 넣는다(선택한 글자가 있으면 바꿈).
  * 커서가 없으면 새 글자 상자로 넣는다. 반환: "cursor" | "textbox"
