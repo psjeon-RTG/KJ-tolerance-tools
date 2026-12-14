@@ -105,3 +105,5 @@ table.result th:first-child { text-align: left; white-space: nowrap; }
 table.kv th { width: 45%; font-weight: 500; }
 table.kv td { font-variant-numeric: tabular-nums; }
 .field.narrow { flex: 0 0 34%; }
+.copyfallback { margin-top: 6px; padding: 6px; border: 1px dashed var(--border, #999); background: #fff; }
+.copyfallback img { display: block; max-width: 100%; }

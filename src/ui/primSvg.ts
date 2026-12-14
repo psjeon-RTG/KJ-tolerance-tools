@@ -2,11 +2,8 @@ import { LINE_W, normalize, rotationFor, type Prim } from "../core/annot";
 
 const esc = (s: string) => s.replace(/[<&>]/g, "");
 
-/** 도형 요소 → 미리보기 SVG(실제 삽입과 같은 계산 결과 사용) */
-export function primsToSvg(raw: Prim[], fontSize: number, maxW = 160, maxH = 120): SVGSVGElement {
-  const { prims, width, height } = normalize(raw);
-  const pad = 3;
-  const k = Math.min(1.4, maxW / (width + pad * 2), maxH / (height + pad * 2));
+/** 도형 요소 → SVG 내부 요소 글자 */
+function primsMarkup(prims: Prim[], fontSize: number): string {
   const parts: string[] = [];
   for (const p of prims) {
     switch (p.type) {
@@ -33,11 +30,30 @@ export function primsToSvg(raw: Prim[], fontSize: number, maxW = 160, maxH = 120
       }
     }
   }
+  return parts.join("");
+}
+
+/** 도형 요소 → 미리보기 SVG(실제 삽입과 같은 계산 결과 사용) */
+export function primsToSvg(raw: Prim[], fontSize: number, maxW = 160, maxH = 120): SVGSVGElement {
+  const { prims, width, height } = normalize(raw);
+  const pad = 3;
+  const k = Math.min(1.4, maxW / (width + pad * 2), maxH / (height + pad * 2));
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("width", String(Math.round((width + pad * 2) * k)));
   svg.setAttribute("height", String(Math.round((height + pad * 2) * k)));
   svg.setAttribute("viewBox", `${-pad} ${-pad} ${width + pad * 2} ${height + pad * 2}`);
   svg.setAttribute("font-family", "Segoe UI, Segoe UI Symbol, sans-serif");
-  svg.innerHTML = parts.join("");
+  svg.innerHTML = primsMarkup(prims, fontSize);
   return svg;
+}
+
+/** 도형 요소 → 독립 SVG 글자(이미지 복사용, 흰 배경) */
+export function primsToSvgString(raw: Prim[], fontSize: number, font = "Segoe UI Symbol"): { svg: string; width: number; height: number } {
+  const { prims, width, height } = normalize(raw);
+  const pad = 3;
+  const w = width + pad * 2, h = height + pad * 2;
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${-pad} ${-pad} ${w} ${h}" font-family="${font}, Segoe UI, sans-serif">` +
+    `<rect x="${-pad}" y="${-pad}" width="${w}" height="${h}" fill="#fff"/>${primsMarkup(prims, fontSize)}</svg>`;
+  return { svg, width: w, height: h };
 }

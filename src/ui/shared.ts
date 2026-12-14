@@ -64,12 +64,13 @@ export function renderWarnings(id: string, warnings: string[]) {
 /** 버튼을 잠그고 작업 실행, 결과를 상태줄에 표시 */
 export async function run(scope: string, setStatus: SetStatus, task: () => Promise<string>) {
   const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>(`${scope} button`));
+  const was = buttons.map((b) => b.disabled);
   buttons.forEach((b) => (b.disabled = true));
   try {
     setStatus(await task(), "ok");
   } catch (e) {
     setStatus("오류: " + (e instanceof Error ? e.message : String(e)), "err");
   } finally {
-    buttons.forEach((b) => (b.disabled = false));
+    buttons.forEach((b, i) => (b.disabled = was[i]));
   }
 }
