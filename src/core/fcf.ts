@@ -128,7 +128,7 @@ export interface GlyphScale {
   circled: number;
 }
 
-export const DEFAULT_SCALE: GlyphScale = { symbol: 1.4, circled: 1.5 };
+export const DEFAULT_SCALE: GlyphScale = { symbol: 1.4, circled: 1.35 };
 
 const byId = (list: Modifier[], id: string) => list.find((m) => m.id === id);
 
