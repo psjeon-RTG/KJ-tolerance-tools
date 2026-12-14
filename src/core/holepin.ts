@@ -10,11 +10,7 @@
  *   데이텀 이동(shift)·축 기울기는 제외.
  */
 import { sizeMax, sizeMin, type Modifier, type SizeTol } from "./material";
-
-const r6 = (v: number) => Math.round(v * 1e6) / 1e6;
-const need = (ok: boolean, msg: string) => {
-  if (!ok) throw new Error(msg);
-};
+import { need, r6 } from "./util";
 
 export interface Range {
   min: number;

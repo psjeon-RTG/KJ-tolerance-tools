@@ -320,11 +320,12 @@ export type LoadedShape =
   | { kind: "target"; groupId: string; data: DatumTargetData };
 
 /** 그룹 안 도형 이름 → 글자 */
-async function innerTexts(context: PowerPoint.RequestContext, top: PowerPoint.Shape, names: string[]): Promise<Record<string, string>> {
+async function innerTexts(context: PowerPoint.RequestContext, top: PowerPoint.Shape, want: string[] | ((name: string) => boolean)): Promise<Record<string, string>> {
+  const pick = typeof want === "function" ? want : (name: string) => want.includes(name);
   const inner = top.group.shapes;
   inner.load("items/name");
   await context.sync();
-  const found = inner.items.filter((s) => names.includes(s.name)).map((s) => ({ name: s.name, tr: s.textFrame.textRange }));
+  const found = inner.items.filter((s) => pick(s.name)).map((s) => ({ name: s.name, tr: s.textFrame.textRange }));
   found.forEach((f) => f.tr.load("text"));
   await context.sync();
   return Object.fromEntries(found.map((f) => [f.name, f.tr.text.trim()]));
@@ -367,15 +368,8 @@ export async function loadSelected(): Promise<LoadedShape | null> {
     const saved = deserialize(fcfTag.value);
     if (!saved) return null;
 
-    const inner = top.group.shapes;
-    inner.load("items/name");
-    await context.sync();
-    const frames = inner.items
-      .filter((s) => s.name.startsWith(CELL_PREFIX))
-      .map((s) => ({ role: s.name.slice(CELL_PREFIX.length) as CellRole, range: s.textFrame.textRange }));
-    frames.forEach((f) => f.range.load("text"));
-    await context.sync();
-    const texts = Object.fromEntries(frames.map((f) => [f.role, f.range.text]));
+    const byName = await innerTexts(context, top, (name) => name.startsWith(CELL_PREFIX));
+    const texts = Object.fromEntries(Object.entries(byName).map(([name, t]) => [name.slice(CELL_PREFIX.length) as CellRole, t]));
     return { kind: "fcf", groupId: top.id, ...mergeSlideText(saved, texts) };
   });
 }
@@ -389,9 +383,10 @@ async function replaceAt(groupId: string, draw: (c: PowerPoint.RequestContext, s
     await context.sync();
     if (old.isNullObject) throw new Error("교체할 도형을 찾지 못했습니다. 다시 선택하고 [불러오기]를 누르세요.");
     const at = { left: old.left, top: old.top };
+    // 새 도형을 먼저 그린 뒤 예전 도형을 지운다(그리다 실패해도 원본이 남음)
+    await draw(context, slide, at);
     old.delete();
     await context.sync();
-    await draw(context, slide, at);
   });
 }
 

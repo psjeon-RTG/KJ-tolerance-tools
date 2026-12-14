@@ -1,6 +1,6 @@
 import { LINE_W, normalize, rotationFor, type Prim } from "../core/annot";
 
-const esc = (s: string) => s.replace(/[<&>]/g, "");
+import { escXml as esc } from "../core/util";
 
 /** 도형 요소 → SVG 내부 요소 글자 */
 function primsMarkup(prims: Prim[], fontSize: number): string {

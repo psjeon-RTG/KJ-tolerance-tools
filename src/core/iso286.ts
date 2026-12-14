@@ -158,7 +158,8 @@ const r3 = (v: number) => Math.round(v * 1000) / 1000;
 function holeFundamental(L: string, grade: Grade, size: number): { v: number; side: "upper" | "lower" } {
   const mi = idx(MAIN, size), fi = idx(FINE, size), gn = gnum(grade);
   if (L in FINE_AC) {
-    if (size <= 1) fail(`기본 편차 ${L}는 호칭 치수 1 mm 이하에 쓰지 않습니다.`);
+    // 표 2·4 각주 a: A·B(a·b)만 1 mm 이하 사용 금지(C·c는 사용 가능)
+    if (size <= 1 && L !== "C") fail(`기본 편차 ${L}는 호칭 치수 1 mm 이하에 쓰지 않습니다.`);
     return { v: FINE_AC[L][fi]!, side: "lower" };
   }
   if (L in MAIN_DG) {
@@ -199,7 +200,8 @@ function holeFundamental(L: string, grade: Grade, size: number): { v: number; si
 function shaftFundamental(l: string, grade: Grade, size: number): { v: number; side: "upper" | "lower" } {
   const L = l.toUpperCase(), mi = idx(MAIN, size), fi = idx(FINE, size), gn = gnum(grade);
   if (L in FINE_AC) {
-    if (size <= 1) fail(`기본 편차 ${l}는 호칭 치수 1 mm 이하에 쓰지 않습니다.`);
+    // 표 2·4 각주 a: A·B(a·b)만 1 mm 이하 사용 금지(C·c는 사용 가능)
+    if (size <= 1 && L !== "C") fail(`기본 편차 ${l}는 호칭 치수 1 mm 이하에 쓰지 않습니다.`);
     return { v: -FINE_AC[L][fi]!, side: "upper" };
   }
   if (L in MAIN_DG) {
@@ -251,6 +253,10 @@ export function tolerance(size: number, code: string): Deviation {
 export type FitType = "clearance" | "transition" | "interference";
 export const FIT_NAME: Record<FitType, string> = { clearance: "헐거운 끼워맞춤", transition: "중간 끼워맞춤", interference: "억지 끼워맞춤" };
 
+/** 최소 틈새 ≥ 0 이면 헐거움, 최대 틈새 ≤ 0 이면 억지, 그 사이는 중간 */
+export const classifyFit = (maxClearance: number, minClearance: number): FitType =>
+  minClearance >= 0 ? "clearance" : maxClearance <= 0 ? "interference" : "transition";
+
 export interface FitResult {
   hole: Deviation;
   shaft: Deviation;
@@ -270,7 +276,7 @@ export function fit(size: number, spec: string): FitResult {
   if (hole.kind !== "hole" || shaft.kind !== "shaft") fail("구멍은 대문자, 축은 소문자로 입력하세요(예: H7/g6).");
   const maxClearance = r3(hole.upper - shaft.lower);
   const minClearance = r3(hole.lower - shaft.upper);
-  const type: FitType = minClearance >= 0 ? "clearance" : maxClearance <= 0 ? "interference" : "transition";
+  const type = classifyFit(maxClearance, minClearance);
   return { hole, shaft, maxClearance, minClearance, type };
 }
 

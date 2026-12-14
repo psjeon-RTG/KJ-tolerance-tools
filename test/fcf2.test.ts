@@ -41,6 +41,15 @@ describe("크기 치수·주석", () => {
     expect(parseTopLine("R5", s).size).toMatchObject({ prefix: "R", nominal: "5", tolType: "none" });
     expect(parseTopLine("2X THRU", s)).toMatchObject({ front: "2X", back: "THRU", size: { enabled: false } });
   });
+  it("위 편차 0·음수인 편측 공차도 재편집 시 되살린다", () => {
+    for (const [upper, lower] of [["0", "0.05"], ["-0.02", "0.05"], ["+0.05", "+0.02"], ["0.1", "0"], ["0.2", "0.1"]]) {
+      const size = { ...defaultFcf().size, enabled: true, tolType: "dev" as const, upper, lower };
+      const p = parseTopLine(sizeText(size), defaultFcf().size);
+      expect(p.back).toBe("");
+      expect(sizeText(p.size)).toBe(sizeText(size));
+    }
+    expect(parseTopLine("Ø10 0/-0.05 THRU", defaultFcf().size)).toMatchObject({ back: "THRU", size: { nominal: "10", tolType: "dev", upper: "0", lower: "0.05" } });
+  });
 });
 
 describe("재편집 왕복(크기·주석·2행 포함)", () => {
