@@ -1,12 +1,10 @@
 /**
- * ISO 286-1:2010 (KS B ISO 286-1) 한계 편차 계산. 호칭 치수 3150 mm 이하.
+ * ISO 286-1:2010 (KS B ISO 286-1) 한계 편차 계산. 호칭 치수 500 mm 이하.
  * 단위: µm. 수치 출처: KS B ISO 286-1:2010 표 1~5 (사용자 제공 원문 이미지에서 옮김).
  * 규칙 근거:
  *  - 4.3.2.5: K·M·N(IT8 이하), P~ZC(IT7 이하)는 표 3의 Δ를 더함
  *  - 표 2 각주 b: M6, 250~315 mm 는 ES = −9 µm
  *  - JS/js: 편차 = ±ITn/2
- *  - 500 mm 초과(표 1~5 계속): IT1~IT18만, 기본 편차는 D~U(d~u) 중 규정된 것만, Δ 없음
- *    (구멍 편차 = 축 편차의 부호 반대: K=0, M=−m, N=−n, P~U=−p~−u)
  */
 
 /** 주 치수 구분(이하) */
@@ -107,69 +105,6 @@ const SHAFT_K47 = [0, 1, 1, 1, 2, 2, 2, 3, 3, 4, 4, 4, 5];
 const SHAFT_M = [2, 4, 6, 7, 8, 9, 11, 13, 15, 17, 20, 21, 23];
 const SHAFT_N = [4, 8, 10, 12, 15, 17, 20, 23, 27, 31, 34, 37, 40];
 
-// ───────────── 500 mm 초과 ~ 3150 mm (표 1~5 계속) ─────────────
-
-/** 주 치수 구분(이하), 500 초과 */
-const MAIN_L = [630, 800, 1000, 1250, 1600, 2000, 2500, 3150];
-/** 세분 치수 구분(이하), 500 초과. R~U에 사용 */
-const FINE_L = [560, 630, 710, 800, 900, 1000, 1120, 1250, 1400, 1600, 1800, 2000, 2240, 2500, 2800, 3150];
-/** 표 1: IT1~IT18 값(µm), 행 = MAIN_L. IT01·IT0는 규정 없음 */
-const IT_L: number[][] = [
-  [9, 11, 16, 22, 32, 44, 70, 110, 175, 280, 440, 700, 1100, 1750, 2800, 4400, 7000, 11000],
-  [10, 13, 18, 25, 36, 50, 80, 125, 200, 320, 500, 800, 1250, 2000, 3200, 5000, 8000, 12500],
-  [11, 15, 21, 28, 40, 56, 90, 140, 230, 360, 560, 900, 1400, 2300, 3600, 5600, 9000, 14000],
-  [13, 18, 24, 33, 47, 66, 105, 165, 260, 420, 660, 1050, 1650, 2600, 4200, 6600, 10500, 16500],
-  [15, 21, 29, 39, 55, 78, 125, 195, 310, 500, 780, 1250, 1950, 3100, 5000, 7800, 12500, 19500],
-  [18, 25, 35, 46, 65, 92, 150, 230, 370, 600, 920, 1500, 2300, 3700, 6000, 9200, 15000, 23000],
-  [22, 30, 41, 55, 78, 110, 175, 280, 440, 700, 1100, 1750, 2800, 4400, 7000, 11000, 17500, 28000],
-  [26, 36, 50, 68, 96, 135, 210, 330, 540, 860, 1350, 2100, 3300, 5400, 8600, 13500, 21000, 33000],
-];
-/** 표 2·4: D~G 구멍 EI(= 축 −es), MAIN_L */
-const DG_L: Record<string, number[]> = {
-  D: [260, 290, 320, 350, 390, 430, 480, 520],
-  E: [145, 160, 170, 195, 220, 240, 260, 290],
-  F: [76, 80, 86, 98, 110, 120, 130, 145],
-  G: [22, 24, 26, 28, 30, 32, 34, 38],
-};
-/** 표 3·5: M·N·P 축 ei(= 구멍 −ES), MAIN_L */
-const MNP_L: Record<string, number[]> = {
-  M: [26, 30, 34, 40, 48, 58, 68, 76],
-  N: [44, 50, 56, 66, 78, 92, 110, 135],
-  P: [78, 88, 100, 120, 140, 170, 195, 240],
-};
-/** 표 3·5: R~U 축 ei(= 구멍 −ES), FINE_L */
-const RU_L: Record<string, number[]> = {
-  R: [150, 155, 175, 185, 210, 220, 250, 260, 300, 330, 370, 400, 440, 460, 550, 580],
-  S: [280, 310, 340, 380, 430, 470, 520, 580, 640, 720, 820, 920, 1000, 1100, 1250, 1400],
-  T: [400, 450, 500, 560, 620, 680, 780, 840, 960, 1050, 1200, 1350, 1500, 1650, 1900, 2100],
-  U: [600, 660, 740, 840, 940, 1050, 1150, 1300, 1450, 1600, 1850, 2000, 2300, 2500, 2900, 3200],
-};
-/** 500 mm 초과에서 규정된 기본 편차(대문자 기준) */
-export const LARGE_LETTERS = ["D", "E", "F", "G", "H", "JS", "K", "M", "N", "P", "R", "S", "T", "U"];
-
-const MAX_SIZE = 3150;
-const isLarge = (size: number) => size > 500;
-const idxL = (bounds: number[], size: number) => bounds.findIndex((b) => size <= b);
-
-function largeIt(grade: Grade, size: number): number {
-  const g = gnum(grade);
-  if (g < 1) fail(`IT${grade}는 500 mm 초과에 규정이 없습니다(IT1~IT18만).`);
-  return IT_L[idxL(MAIN_L, size)][g - 1];
-}
-
-/** 500 mm 초과 기본 편차. kind 기준 부호로 반환 */
-function largeFundamental(letter: string, kind: "hole" | "shaft", size: number): { v: number; side: "upper" | "lower" } {
-  const L = letter.toUpperCase();
-  if (!LARGE_LETTERS.includes(L)) fail(`기본 편차 ${letter}는 500 mm 초과에 규정이 없습니다(${kind === "hole" ? "D~U" : "d~u"} 중 J·V 이후 제외).`);
-  const mi = idxL(MAIN_L, size), fi = idxL(FINE_L, size);
-  const hole = kind === "hole";
-  if (L in DG_L) return hole ? { v: DG_L[L][mi], side: "lower" } : { v: -DG_L[L][mi], side: "upper" };
-  if (L === "H") return { v: 0, side: hole ? "lower" : "upper" };
-  if (L === "K") return { v: 0, side: hole ? "upper" : "lower" };
-  const v = L in MNP_L ? MNP_L[L][mi] : RU_L[L][fi];
-  return hole ? { v: -v, side: "upper" } : { v, side: "lower" };
-}
-
 export const HOLE_LETTERS = ["A", "B", "C", "CD", "D", "E", "EF", "F", "FG", "G", "H", "JS", "J", "K", "M", "N", "P", "R", "S", "T", "U", "V", "X", "Y", "Z", "ZA", "ZB", "ZC"];
 export const SHAFT_LETTERS = HOLE_LETTERS.map((l) => l.toLowerCase());
 
@@ -180,7 +115,7 @@ const fail = (msg: string): never => {
 
 function idx(bounds: number[], size: number): number {
   if (!(size > 0)) fail("호칭 치수는 0보다 커야 합니다.");
-  if (size > MAX_SIZE) fail(`호칭 치수는 ${MAX_SIZE} mm 이하로 입력하세요.`);
+  if (size > 500) fail("500 mm 초과는 지원하지 않습니다.");
   return bounds.findIndex((b) => size <= b);
 }
 const gradeIndex = (g: Grade) => GRADES.indexOf(g);
@@ -191,9 +126,6 @@ const gnum = (g: Grade) => gradeIndex(g) - 1;
 export function itValue(grade: Grade, size: number): number {
   const gi = gradeIndex(grade);
   if (gi < 0) fail(`등급 IT${grade}는 없습니다.`);
-  if (!(size > 0)) fail("호칭 치수는 0보다 커야 합니다.");
-  if (size > MAX_SIZE) fail(`호칭 치수는 ${MAX_SIZE} mm 이하로 입력하세요.`);
-  if (isLarge(size)) return largeIt(grade, size);
   return IT[idx(MAIN, size)][gi];
 }
 
@@ -310,9 +242,7 @@ export function tolerance(size: number, code: string): Deviation {
   const it = itValue(grade, size);
   if (letter === "JS" || letter === "js")
     return { upper: r3(it / 2), lower: r3(-it / 2), it, fundamental: r3(it / 2), fundamentalIs: "symmetric", kind, letter, grade, size };
-  const f = isLarge(size)
-    ? largeFundamental(letter, kind, size)
-    : kind === "hole" ? holeFundamental(letter, grade, size) : shaftFundamental(letter, grade, size);
+  const f = kind === "hole" ? holeFundamental(letter, grade, size) : shaftFundamental(letter, grade, size);
   const upper = f.side === "upper" ? f.v : f.v + it;
   const lower = f.side === "lower" ? f.v : f.v - it;
   return { upper: r3(upper), lower: r3(lower), it, fundamental: f.v, fundamentalIs: f.side, kind, letter, grade, size };
@@ -348,4 +278,4 @@ export function fit(size: number, spec: string): FitResult {
 export const limits = (d: Deviation) => ({ max: r3(d.size + d.upper / 1000) , min: r3(d.size + d.lower / 1000) });
 
 /** 시험용: 표 데이터(옮겨 적기 오류 검사) */
-export const TABLES = { IT_L, DG_L, MNP_L, RU_L, IT, DELTA, FINE_AC, MAIN_DG, FINE_RZ, P_MAIN, HOLE_J, K_BASE, M_BASE, N_BASE, SHAFT_K47, SHAFT_M, SHAFT_N };
+export const TABLES = { IT, DELTA, FINE_AC, MAIN_DG, FINE_RZ, P_MAIN, HOLE_J, K_BASE, M_BASE, N_BASE, SHAFT_K47, SHAFT_M, SHAFT_N };
