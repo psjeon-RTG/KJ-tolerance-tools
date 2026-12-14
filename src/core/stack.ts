@@ -3,7 +3,7 @@
  *  Worst Case: ±Σtᵢ,  RSS: ±√(Σtᵢ²),  RSS×1.5: ±1.5·√(Σtᵢ²) (보정 RSS, 사내 관행 계수)
  *  RSS는 각 공차가 독립·정규분포·공정 중심이라는 가정의 통계적 합성.
  */
-const r6 = (v: number) => Math.round(v * 1e6) / 1e6;
+import { r6 } from "./util";
 
 export interface StackRow {
   name?: string;

@@ -2,6 +2,7 @@
 import type { FcfData, GlyphScale } from "./fcf";
 import { layoutFcf } from "./layout";
 import { LINE_W } from "./annot";
+import { escXml as esc } from "./util";
 
 export interface SvgImage {
   svg: string;
@@ -9,7 +10,6 @@ export interface SvgImage {
   height: number;
 }
 
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 export function fcfToSvg(d: FcfData, fontSize: number, scale: GlyphScale, font = "Segoe UI Symbol"): SvgImage {
   const { items, width, height } = layoutFcf(d, fontSize, scale);

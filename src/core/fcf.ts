@@ -324,14 +324,14 @@ export function parseTopLine(text: string, saved: SizeDim): { front: string; bac
   if (fm) t = t.slice(fm[0].length);
 
   const re = new RegExp(
-    String.raw`^(SØ|SR|CR|Ø|⌀|R)?\s*(${NUM})(?:\s*±\s*(${NUM})|\s*\+\s*(${NUM})\s*/\s*([+-]?\s*${NUM}))?(?:\s+|$)`,
+    String.raw`^(SØ|SR|CR|Ø|⌀|R)?\s*(${NUM})(?:\s*±\s*(${NUM})|(?:\s*([+-])\s*|\s+)(${NUM})\s*/\s*([+-]?\s*${NUM}))?(?:\s+|$)`,
   );
   const sm = re.exec(t);
   if (!sm) return { front, back: t, size: { ...saved, enabled: false } };
   const n = (s: string) => s.replace(",", ".").replace(/\s+/g, "");
   const size: SizeDim = { ...saved, enabled: true, prefix: (sm[1] ?? "").replace("⌀", "Ø"), nominal: n(sm[2]) };
   if (sm[3]) Object.assign(size, { tolType: "sym", tol: n(sm[3]) });
-  else if (sm[4]) Object.assign(size, { tolType: "dev", upper: n(sm[4]), lower: n(sm[5]).replace(/^-/, "") });
+  else if (sm[5]) Object.assign(size, { tolType: "dev", upper: (sm[4] === "-" ? "-" : "") + n(sm[5]), lower: n(sm[6]).replace(/^-/, "") });
   else size.tolType = "none";
   return { front, back: t.slice(sm[0].length).trim(), size };
 }

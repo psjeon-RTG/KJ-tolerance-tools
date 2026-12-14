@@ -9,11 +9,7 @@
  * 단위 mm. 결과 음수면 조립 불가.
  */
 import { mmcLmc, sizeMax, sizeMin, type SizeTol } from "./material";
-
-const r6 = (v: number) => Math.round(v * 1e6) / 1e6;
-const need = (ok: boolean, msg: string) => {
-  if (!ok) throw new Error(msg);
-};
+import { need, r6 } from "./util";
 
 export interface FloatingResult {
   H: number;

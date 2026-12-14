@@ -71,6 +71,11 @@ describe("일반", () => {
     expect(() => tolerance(100, "CD8")).toThrow();
     expect(() => tolerance(20, "J9")).toThrow();
     expect(() => tolerance(1, "A11")).toThrow();
+    expect(() => tolerance(1, "b11")).toThrow();
+  });
+  it("C·c는 1 mm 이하에도 사용 가능(표 2·4 각주 a는 A·B만 금지)", () => {
+    expect(t(1, "C11")).toEqual([60 + 60, 60]);
+    expect(t(1, "c11")).toEqual([-60, -120]);
     expect(() => parseCode("Q7")).toThrow();
   });
 });

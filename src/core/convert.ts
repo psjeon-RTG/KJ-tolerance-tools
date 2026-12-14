@@ -1,9 +1,5 @@
 /** 공차 표기 변환·각도 변환. 단위 mm, 도(°). */
-
-const r6 = (v: number) => Math.round(v * 1e6) / 1e6;
-const need = (ok: boolean, msg: string) => {
-  if (!ok) throw new Error(msg);
-};
+import { need, r6 } from "./util";
 
 export interface Symmetric {
   /** 중앙값(양측 공차의 기준 치수) */

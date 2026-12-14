@@ -4,12 +4,8 @@
  *       위치도 직경 공차역에서 실측 위치도 = 2·√(ΔX² + ΔY²).
  * 단위 mm.
  */
-import type { FitType } from "./iso286";
-
-const r6 = (v: number) => Math.round(v * 1e6) / 1e6;
-const need = (ok: boolean, msg: string) => {
-  if (!ok) throw new Error(msg);
-};
+import { classifyFit, type FitType } from "./iso286";
+import { need, r6 } from "./util";
 
 export type Feature = "hole" | "pin";
 export type Modifier = "MMC" | "LMC" | "RFS";
@@ -125,6 +121,6 @@ export function manualFit(hole: SizeTol, shaft: SizeTol): ManualFit {
   checkSize(shaft);
   const h = { max: sizeMax(hole), min: sizeMin(hole) }, s = { max: sizeMax(shaft), min: sizeMin(shaft) };
   const maxClearance = r6(h.max - s.min), minClearance = r6(h.min - s.max);
-  const type: FitType = minClearance >= 0 ? "clearance" : maxClearance <= 0 ? "interference" : "transition";
+  const type = classifyFit(maxClearance, minClearance);
   return { hole: h, shaft: s, maxClearance, minClearance, type };
 }
