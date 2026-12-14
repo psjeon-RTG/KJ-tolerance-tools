@@ -4,7 +4,7 @@
 소요 시간: 약 10분. 관리자 권한은 필요 없는 것이 일반적이나 회사 정책에 따라 막힐 수 있음.
 
 ## 0. 준비물
-- 매니페스트 파일: https://psjeon-rtg.github.io/kj-tolerance-tools/kj-fcf-test.xml
+- 매니페스트 파일: https://psjeon-rtg.github.io/KJ-tolerance-tools/kj-fcf-test.xml
   - 브라우저에서 열고 `Ctrl+S` → 파일 이름 `kj-fcf-test.xml` 로 저장.
   - 화면에 XML 내용만 보이면 정상. 404가 뜨면 아직 배포 중이니 몇 분 뒤 재시도.
 
