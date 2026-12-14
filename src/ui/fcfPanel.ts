@@ -1,9 +1,13 @@
 import {
-  cellsOf,
+  SIZE_PREFIXES,
   defaultFcf,
   validate,
   type FcfData,
+  type FcfRow,
+  type FcfStructure,
+  type SizeTolType,
 } from "../core/fcf";
+import { layoutFcf } from "../core/layout";
 import {
   DATUM_MODIFIERS,
   TOLERANCE_MODIFIERS,
@@ -12,147 +16,201 @@ import {
   modifiersFor,
   type Standard,
 } from "../core/symbols";
-import { DEFAULT_STYLE, insertFcf, loadSelectedFcf, replaceFcf, type DrawStyle } from "../ppt/fcfShapes";
-
-const $ = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T;
-const STYLE_KEY = "kj-fcf-style";
-
-type SetStatus = (msg: string, kind?: "ok" | "err") => void;
+import { DEFAULT_STYLE, insertFcf, loadSelected, replaceFcf } from "../ppt/fcfShapes";
+import { $, el, option, renderWarnings, run, shared, type SetStatus } from "./shared";
+import { showLoadedDatum } from "./datumPanel";
 
 let data: FcfData = defaultFcf("ASME");
 let loadedGroupId: string | null = null;
 
-function loadStyle(): DrawStyle {
-  try {
-    const s = JSON.parse(localStorage.getItem(STYLE_KEY) ?? "null");
-    if (s && s.fontSize && s.scale) return { ...DEFAULT_STYLE, ...s, scale: { ...DEFAULT_STYLE.scale, ...s.scale } };
-  } catch {
-    /* 기본값 사용 */
-  }
-  return structuredClone(DEFAULT_STYLE);
-}
-let style = loadStyle();
+/** 한 행 입력칸 묶음(1행·2행 공통) */
+class RowForm {
+  constructor(private root: HTMLElement, private n: 1 | 2) {}
+  private q = <T extends HTMLElement = HTMLInputElement>(name: string) => this.root.querySelector(`[data-f="${name}"]`) as T;
 
-function option(value: string, label: string): HTMLOptionElement {
-  const o = document.createElement("option");
-  o.value = value;
-  o.textContent = label;
-  return o;
-}
-
-/** 규격에 따라 선택 목록을 다시 만든다. */
-function buildChoices() {
-  const std = data.std;
-  const chars = characteristicsFor(std);
-  $<HTMLSelectElement>("characteristic").replaceChildren(...chars.map((c) => option(c.key, `${c.glyph}  ${c.name}`)));
-  if (!chars.some((c) => c.key === data.characteristic)) data.characteristic = chars[0].key;
-
-  const mods = modifiersFor(TOLERANCE_MODIFIERS, std);
-  data.modifiers = data.modifiers.filter((id) => mods.some((m) => m.id === id));
-  $("modifiers").replaceChildren(
-    ...mods.map((m) => {
-      const l = document.createElement("label");
-      l.title = m.name;
-      const cb = document.createElement("input");
-      cb.type = "checkbox";
-      cb.value = m.id;
-      cb.addEventListener("change", readForm);
-      l.append(cb, ` ${m.glyph} `);
-      const small = document.createElement("span");
-      small.className = "muted";
-      small.textContent = m.name;
-      l.append(small);
-      return l;
-    }),
-  );
-
-  const dmods = modifiersFor(DATUM_MODIFIERS, std);
-  for (const id of ["d1m", "d2m", "d3m"]) {
-    $<HTMLSelectElement>(id).replaceChildren(
-      option("", std === "ASME" ? "RMB" : "없음"),
-      ...dmods.map((m) => option(m.id, `${m.glyph} ${/\(([^)]+)\)/.exec(m.name)?.[1] ?? m.name}`)),
+  build(std: Standard, showChar: boolean, onChange: () => void) {
+    const id = (s: string) => `r${this.n}-${s}`;
+    const charSel = el("select", { id: id("char") });
+    charSel.dataset.f = "char";
+    charSel.append(...characteristicsFor(std).map((c) => option(c.key, `${c.glyph}  ${c.name}`)));
+    const dia = el("input", { type: "checkbox" });
+    dia.dataset.f = "dia";
+    const tol = el("input", { inputMode: "decimal" });
+    tol.dataset.f = "tol";
+    const extra = el("input", { placeholder: "예: 돌출 높이" });
+    extra.dataset.f = "extra";
+    const chips = el("div", { className: "chips" });
+    chips.dataset.f = "mods";
+    for (const m of modifiersFor(TOLERANCE_MODIFIERS, std)) {
+      const cb = el("input", { type: "checkbox", value: m.id });
+      chips.append(el("label", { title: m.name }, cb, ` ${m.glyph} `, el("span", { className: "muted", textContent: m.name })));
+    }
+    const datums = el("div", { className: "row datums" });
+    const dmods = modifiersFor(DATUM_MODIFIERS, std);
+    for (let i = 1; i <= 3; i++) {
+      const inp = el("input", { maxLength: 7 });
+      inp.dataset.f = `d${i}`;
+      const sel = el("select");
+      sel.dataset.f = `d${i}m`;
+      sel.append(option("", std === "ASME" ? "RMB" : "없음"), ...dmods.map((m) => option(m.id, `${m.glyph} ${/\(([^)]+)\)/.exec(m.name)?.[1] ?? m.name}`)));
+      datums.append(el("label", { className: "field" }, `${i}차 데이텀`, inp, sel));
+    }
+    const charLabel = el("label", { className: "field" }, "기하특성", charSel);
+    charLabel.hidden = !showChar;
+    this.root.replaceChildren(
+      el("legend", { textContent: this.n === 1 ? "1행" : "2행" }),
+      charLabel,
+      el("div", { className: "row" },
+        el("label", { className: "chk" }, dia, " Ø"),
+        el("label", { className: "field" }, "공차값", tol),
+        el("label", { className: "field" }, "추가 글자", extra)),
+      el("div", { className: "field" }, "공차 수정기호", chips),
+      datums,
     );
+    this.root.querySelectorAll("input, select").forEach((x) => {
+      x.addEventListener("input", onChange);
+      x.addEventListener("change", onChange);
+    });
   }
+
+  write(row: FcfRow) {
+    this.q<HTMLSelectElement>("char").value = row.characteristic;
+    this.q("dia").checked = row.diameter;
+    this.q("tol").value = row.tolerance;
+    this.q("extra").value = row.extra;
+    this.q("mods").querySelectorAll<HTMLInputElement>("input").forEach((cb) => (cb.checked = row.modifiers.includes(cb.value)));
+    [1, 2, 3].forEach((i) => {
+      const d = row.datums[i - 1] ?? { ref: "", modifiers: [] };
+      this.q(`d${i}`).value = d.ref;
+      this.q<HTMLSelectElement>(`d${i}m`).value = d.modifiers[0] ?? "";
+    });
+  }
+
+  read(row: FcfRow) {
+    row.characteristic = this.q<HTMLSelectElement>("char").value || row.characteristic;
+    row.diameter = this.q("dia").checked;
+    row.tolerance = this.q("tol").value.trim();
+    row.extra = this.q("extra").value.trim();
+    row.modifiers = Array.from(this.q("mods").querySelectorAll<HTMLInputElement>("input:checked")).map((c) => c.value);
+    row.datums = [1, 2, 3].map((i) => {
+      const m = this.q<HTMLSelectElement>(`d${i}m`).value;
+      return { ref: this.q(`d${i}`).value.trim().toUpperCase(), modifiers: m ? [m] : [] };
+    });
+  }
+}
+
+const row1 = new RowForm($("row1"), 1);
+const row2 = new RowForm($("row2"), 2);
+
+function rebuild() {
+  const std = data.std;
+  const allowed = characteristicsFor(std).map((c) => c.key);
+  if (!allowed.includes(data.characteristic)) data.characteristic = allowed[0];
+  if (!allowed.includes(data.row2.characteristic)) data.row2.characteristic = allowed[0];
+  const okMods = modifiersFor(TOLERANCE_MODIFIERS, std).map((m) => m.id);
+  data.modifiers = data.modifiers.filter((m) => okMods.includes(m));
+  data.row2.modifiers = data.row2.modifiers.filter((m) => okMods.includes(m));
+  row1.build(std, true, readForm);
+  row2.build(std, data.structure === "twoSingle", readForm);
 }
 
 /** data → 입력칸 */
 function writeForm() {
   $<HTMLSelectElement>("standard").value = data.std;
-  buildChoices();
-  $<HTMLSelectElement>("characteristic").value = data.characteristic;
-  $("diameter").checked = data.diameter;
-  $("tolerance").value = data.tolerance;
-  $("extra").value = data.extra;
-  $("modifiers")
-    .querySelectorAll<HTMLInputElement>("input")
-    .forEach((cb) => (cb.checked = data.modifiers.includes(cb.value)));
-  [0, 1, 2].forEach((i) => {
-    const d = data.datums[i] ?? { ref: "", modifiers: [] };
-    $(`d${i + 1}`).value = d.ref;
-    $<HTMLSelectElement>(`d${i + 1}m`).value = d.modifiers[0] ?? "";
-  });
-  $("font-size").value = String(style.fontSize);
-  $("symbol-scale").value = String(Math.round(style.scale.symbol * 100));
-  $("circled-scale").value = String(Math.round(style.scale.circled * 100));
+  $<HTMLSelectElement>("structure").value = data.structure;
+  shared.std = data.std;
+  rebuild();
+  row1.write(data);
+  row2.write(data.row2);
+  $("row2").hidden = data.structure === "single";
+  $("size-on").checked = data.size.enabled;
+  $<HTMLSelectElement>("size-prefix").value = data.size.prefix;
+  $("size-nominal").value = data.size.nominal;
+  $<HTMLSelectElement>("size-toltype").value = data.size.tolType;
+  $("size-tol").value = data.size.tol;
+  $("size-upper").value = data.size.upper;
+  $("size-lower").value = data.size.lower;
+  $("note-front").value = data.notes.front;
+  $("note-back").value = data.notes.back;
+  $("note-right").value = data.notes.right;
+  $("note-bottom").value = data.notes.bottom;
+  if (data.size.enabled || Object.values(data.notes).some((v) => v.trim())) $<HTMLDetailsElement>("extras").open = true;
+  $("font-size").value = String(shared.style.fontSize);
+  $("symbol-scale").value = String(Math.round(shared.style.scale.symbol * 100));
+  $("circled-scale").value = String(Math.round(shared.style.scale.circled * 100));
   render();
 }
 
 /** 입력칸 → data */
 function readForm() {
   const std = $<HTMLSelectElement>("standard").value as Standard;
-  if (std !== data.std) {
+  const structure = $<HTMLSelectElement>("structure").value as FcfStructure;
+  if (std !== data.std || structure !== data.structure) {
+    row1.read(data);
+    row2.read(data.row2);
     data.std = std;
+    data.structure = structure;
     writeForm();
     return;
   }
-  data.characteristic = $<HTMLSelectElement>("characteristic").value;
-  data.diameter = $("diameter").checked;
-  data.tolerance = $("tolerance").value.trim();
-  data.extra = $("extra").value.trim();
-  data.modifiers = Array.from($("modifiers").querySelectorAll<HTMLInputElement>("input:checked")).map((c) => c.value);
-  data.datums = [1, 2, 3].map((i) => {
-    const m = $<HTMLSelectElement>(`d${i}m`).value;
-    return { ref: $(`d${i}`).value.trim().toUpperCase(), modifiers: m ? [m] : [] };
-  });
+  row1.read(data);
+  row2.read(data.row2);
+  if (data.structure === "composite") data.row2.characteristic = data.characteristic;
+  data.size = {
+    enabled: $("size-on").checked,
+    prefix: $<HTMLSelectElement>("size-prefix").value,
+    nominal: $("size-nominal").value.trim(),
+    tolType: $<HTMLSelectElement>("size-toltype").value as SizeTolType,
+    tol: $("size-tol").value.trim(),
+    upper: $("size-upper").value.trim(),
+    lower: $("size-lower").value.trim(),
+  };
+  data.notes = {
+    front: $("note-front").value.trim().toUpperCase(),
+    back: $("note-back").value.trim(),
+    right: $("note-right").value.trim(),
+    bottom: $("note-bottom").value.trim(),
+  };
 
   const num = (id: string, min: number, max: number, fallback: number) => {
     const v = Number($(id).value);
     return Number.isFinite(v) && v >= min && v <= max ? v : fallback;
   };
-  style = {
-    ...style,
+  shared.style = {
+    ...shared.style,
     fontSize: num("font-size", 6, 48, DEFAULT_STYLE.fontSize),
     scale: {
       symbol: num("symbol-scale", 80, 250, DEFAULT_STYLE.scale.symbol * 100) / 100,
       circled: num("circled-scale", 80, 250, DEFAULT_STYLE.scale.circled * 100) / 100,
     },
   };
-  localStorage.setItem(STYLE_KEY, JSON.stringify(style));
+  shared.saveStyle();
   render();
 }
 
+/** 실제 도형 배치를 그대로 축소해 미리보기 */
 function render() {
-  const frame = document.createElement("div");
-  frame.className = "frame";
-  for (const cell of cellsOf(data, style.scale)) {
-    const el = document.createElement("div");
-    el.className = "cell";
-    for (const r of cell.runs) {
-      const span = document.createElement("span");
-      span.textContent = r.text;
-      if (r.scale !== 1) span.style.fontSize = `${Math.round(13 * r.scale)}px`;
-      el.appendChild(span);
+  $("size-sym-row").hidden = data.size.tolType !== "sym";
+  $("size-dev-row").hidden = data.size.tolType !== "dev";
+  const f = 13;
+  const { items, width, height } = layoutFcf(data, f, shared.style.scale);
+  const canvas = el("div", { className: "canvas" });
+  canvas.style.width = `${width}px`;
+  canvas.style.height = `${height}px`;
+  for (const it of items) {
+    const box = el("div", { className: it.kind === "cell" ? "pcell" : "ptext" });
+    Object.assign(box.style, { left: `${it.left}px`, top: `${it.top}px`, width: `${it.width}px`, height: `${it.height}px`, fontSize: `${f}px` });
+    for (const r of it.cell.runs) {
+      const span = el("span", { textContent: r.text });
+      if (r.scale !== 1) span.style.fontSize = `${Math.round(f * r.scale)}px`;
+      box.append(span);
     }
-    frame.appendChild(el);
+    canvas.append(box);
   }
-  $("preview").replaceChildren(frame);
-  $("warnings").replaceChildren(
-    ...validate(data).map((w) => {
-      const li = document.createElement("li");
-      li.textContent = w;
-      return li;
-    }),
-  );
+  const avail = $("preview").clientWidth - 20;
+  if (avail > 0 && width > avail) canvas.style.zoom = String(avail / width);
+  $("preview").replaceChildren(canvas);
+  renderWarnings("warnings", validate(data));
 }
 
 function setLoaded(groupId: string | null, note = "") {
@@ -164,26 +222,18 @@ function setLoaded(groupId: string | null, note = "") {
   $<HTMLButtonElement>("btn-new").hidden = !groupId;
 }
 
-async function run(setStatus: SetStatus, task: () => Promise<string>) {
-  const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>("#tab-fcf button"));
-  buttons.forEach((b) => (b.disabled = true));
-  try {
-    setStatus(await task(), "ok");
-  } catch (e) {
-    setStatus("오류: " + (e instanceof Error ? e.message : String(e)), "err");
-  } finally {
-    buttons.forEach((b) => (b.disabled = false));
-  }
-}
-
-const ROLE_NAME: Record<string, string> = { sym: "기호", tol: "공차", d1: "1차 데이텀", d2: "2차 데이텀", d3: "3차 데이텀" };
+const ROLE_NAME: Record<string, string> = {
+  sym: "1행 기호", tol: "1행 공차", d1: "1행 1차 데이텀", d2: "1행 2차 데이텀", d3: "1행 3차 데이텀",
+  sym2: "2행 기호", tol2: "2행 공차", e1: "2행 1차 데이텀", e2: "2행 2차 데이텀", e3: "2행 3차 데이텀",
+};
 
 /** 작업창 기입틀 탭 초기화. officeReady=false 면 버튼을 잠가 둔다. */
 export function initFcfPanel(setStatus: SetStatus, officeReady: boolean) {
+  $<HTMLSelectElement>("size-prefix").replaceChildren(...SIZE_PREFIXES.map((p) => option(p, p || "(없음)")));
   writeForm();
-  document.querySelectorAll<HTMLElement>("#tab-fcf input, #tab-fcf select").forEach((el) => {
-    el.addEventListener("input", readForm);
-    el.addEventListener("change", readForm);
+  document.querySelectorAll<HTMLElement>("#tab-fcf > .row input, #tab-fcf > .row select, #extras input, #extras select, #tab-fcf details input").forEach((x) => {
+    x.addEventListener("input", readForm);
+    x.addEventListener("change", readForm);
   });
   if (!officeReady) return;
 
@@ -191,20 +241,24 @@ export function initFcfPanel(setStatus: SetStatus, officeReady: boolean) {
   $<HTMLButtonElement>("btn-load").disabled = false;
 
   $("btn-insert").addEventListener("click", () =>
-    run(setStatus, async () => {
-      await insertFcf(data, style);
+    run("#tab-fcf", setStatus, async () => {
+      await insertFcf(data, shared.style);
       return "기입틀을 삽입했습니다. 계속 누르면 겹치지 않게 아래에 추가됩니다.";
     }),
   );
 
   $("btn-load").addEventListener("click", () =>
-    run(setStatus, async () => {
-      const r = await loadSelectedFcf();
-      if (!r) throw new Error("광진 도구로 만든 기입틀을 선택한 뒤 누르세요.");
+    run("#tab-fcf", setStatus, async () => {
+      const r = await loadSelected();
+      if (!r) throw new Error("광진 도구로 만든 기입틀이나 데이텀 기호를 선택한 뒤 누르세요.");
+      if (r.kind === "datum") {
+        showLoadedDatum(r.groupId, r.data);
+        return "데이텀 기호를 불러왔습니다([데이텀] 탭).";
+      }
       data = r.data;
       writeForm();
       const note = r.fallbackRoles.length
-        ? `슬라이드 글자를 해석하지 못한 칸(${r.fallbackRoles.map((x) => ROLE_NAME[x]).join(", ")})은 저장값을 사용했습니다.`
+        ? `슬라이드 글자를 해석하지 못한 칸(${r.fallbackRoles.map((x) => ROLE_NAME[x] ?? x).join(", ")})은 저장값을 사용했습니다.`
         : "";
       setLoaded(r.groupId, note);
       return "불러왔습니다. 고친 뒤 [선택한 기입틀에 적용]을 누르세요.";
@@ -212,9 +266,9 @@ export function initFcfPanel(setStatus: SetStatus, officeReady: boolean) {
   );
 
   $("btn-apply").addEventListener("click", () =>
-    run(setStatus, async () => {
+    run("#tab-fcf", setStatus, async () => {
       if (!loadedGroupId) throw new Error("먼저 기입틀을 불러오세요.");
-      await replaceFcf(loadedGroupId, data, style);
+      await replaceFcf(loadedGroupId, data, shared.style);
       setLoaded(null);
       return `같은 위치에 교체했습니다: ${findCharacteristic(data.characteristic)?.name ?? ""}`;
     }),
@@ -224,4 +278,12 @@ export function initFcfPanel(setStatus: SetStatus, officeReady: boolean) {
     setLoaded(null);
     setStatus("새 기입틀 작성 모드입니다.", "ok");
   });
+}
+
+/** 다른 탭에서 기입틀을 불러왔을 때 */
+export function showLoadedFcf(groupId: string, d: FcfData, note: string) {
+  data = d;
+  writeForm();
+  setLoaded(groupId, note);
+  document.querySelector<HTMLButtonElement>('.tabs button[data-tab="fcf"]')?.click();
 }

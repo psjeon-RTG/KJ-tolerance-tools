@@ -1,3 +1,4 @@
+[hidden] { display: none !important; }
 :root {
   --bg: #ffffff; --fg: #1f1f1f; --control-bg: #ffffff; --control-fg: #1f1f1f;
   --muted: #5c5c5c; --accent: #003366; --accent-fg: #ffffff; --border: #c8c8c8;
@@ -63,3 +64,20 @@ button.secondary {
 }
 button:disabled { opacity: 0.5; cursor: default; }
 summary { cursor: pointer; }
+fieldset.rowform { border: 1px solid var(--border); border-radius: 3px; margin: 8px 0; padding: 4px 8px 8px; }
+fieldset.rowform legend { padding: 0 4px; font-weight: 600; }
+.field.narrow { flex: 0 0 64px; }
+.preview .canvas { position: relative; }
+.preview .pcell, .preview .ptext {
+  position: absolute; box-sizing: border-box; display: flex; align-items: center; white-space: nowrap; color: #000;
+  font-family: "Segoe UI Symbol", "Segoe UI", sans-serif;
+}
+.preview .pcell { border: 1px solid #000; justify-content: center; background: #fff; }
+.preview .ptext { justify-content: flex-start; }
+.symbol-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 4px; }
+.symbol-grid button {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px;
+  background: var(--control-bg); color: var(--control-fg); border: 1px solid var(--border); border-radius: 3px; cursor: pointer;
+}
+.symbol-grid .g { font: 20px "Segoe UI Symbol", "Segoe UI", sans-serif; }
+.symbol-grid .n { font-size: 10px; color: var(--muted); }

@@ -7,8 +7,8 @@
   <title>광진 GD&amp;T 기입틀</title>
   <!-- Office.js 는 Microsoft CDN에서 받아야 한다(번들에 넣지 않음). -->
   <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
-  <script type="module" crossorigin src="./assets/taskpane-B1imBf22.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/taskpane-Csq05_az.css">
+  <script type="module" crossorigin src="./assets/taskpane-CyccMO23.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/taskpane-Bh4pmSGQ.css">
 </head>
 <body>
   <header>
@@ -34,23 +34,48 @@
             <option value="ISO">ISO GPS (ISO 1101)</option>
           </select>
         </label>
-        <label class="field">기하특성
-          <select id="characteristic"></select>
+        <label class="field">구조
+          <select id="structure">
+            <option value="single">단일 (1행)</option>
+            <option value="composite">복합 (기호 1칸, 2행)</option>
+            <option value="twoSingle">단일 2개 (각 행 기호)</option>
+          </select>
         </label>
       </div>
 
-      <div class="row">
-        <label class="chk"><input type="checkbox" id="diameter" /> Ø</label>
-        <label class="field grow">공차값 <input id="tolerance" inputmode="decimal" /></label>
-        <label class="field">추가 글자 <input id="extra" placeholder="예: 돌출 높이" /></label>
-      </div>
-      <div class="field">공차 수정기호 <div id="modifiers" class="chips"></div></div>
+      <fieldset id="row1" class="rowform"></fieldset>
+      <fieldset id="row2" class="rowform" hidden></fieldset>
 
-      <div class="row datums">
-        <label class="field">1차 데이텀 <input id="d1" maxlength="7" /><select id="d1m"></select></label>
-        <label class="field">2차 데이텀 <input id="d2" maxlength="7" /><select id="d2m"></select></label>
-        <label class="field">3차 데이텀 <input id="d3" maxlength="7" /><select id="d3m"></select></label>
-      </div>
+      <details class="field" id="extras">
+        <summary>크기 치수 · 주석</summary>
+        <div class="row">
+          <label class="chk"><input type="checkbox" id="size-on" /> 크기</label>
+          <label class="field narrow"><select id="size-prefix"></select></label>
+          <label class="field">기준값 <input id="size-nominal" inputmode="decimal" /></label>
+          <label class="field">공차
+            <select id="size-toltype">
+              <option value="sym">± 대칭</option>
+              <option value="dev">+/− 편측</option>
+              <option value="none">없음</option>
+            </select>
+          </label>
+        </div>
+        <div class="row" id="size-sym-row">
+          <label class="field">± 값 <input id="size-tol" inputmode="decimal" /></label>
+        </div>
+        <div class="row" id="size-dev-row" hidden>
+          <label class="field">위 허용차(+) <input id="size-upper" inputmode="decimal" /></label>
+          <label class="field">아래 허용차(−) <input id="size-lower" inputmode="decimal" /></label>
+        </div>
+        <div class="row">
+          <label class="field">앞 주석 <input id="note-front" placeholder="예: 2X" /></label>
+          <label class="field">뒤 주석 <input id="note-back" placeholder="예: THRU" /></label>
+        </div>
+        <div class="row">
+          <label class="field">오른쪽 주석 <input id="note-right" /></label>
+          <label class="field">아래 주석 <input id="note-bottom" placeholder="예: SEP REQT" /></label>
+        </div>
+      </details>
 
       <div class="field">미리보기 <div id="preview" class="preview"></div></div>
       <ul id="warnings" class="warnings"></ul>
@@ -61,7 +86,7 @@
         <button id="btn-apply" class="primary" disabled hidden>선택한 기입틀에 적용</button>
       </div>
       <div class="buttons">
-        <button id="btn-load" class="secondary" disabled>선택한 기입틀 불러오기</button>
+        <button id="btn-load" class="secondary" disabled>선택한 도형 불러오기</button>
         <button id="btn-new" class="secondary" hidden>새로 작성</button>
       </div>
 
@@ -76,11 +101,26 @@
     </section>
 
     <section id="tab-datum" role="tabpanel" hidden>
-      <p class="placeholder">데이텀 피처 기호는 M2에서 추가됩니다.</p>
+      <div class="row">
+        <label class="field">데이텀 문자 <input id="datum-letter" maxlength="2" value="A" /></label>
+        <label class="chk"><input type="checkbox" id="datum-filled" checked /> 삼각형 채움</label>
+      </div>
+      <p class="muted">규격은 [기입틀] 탭의 규격을 따릅니다. 기호는 아래쪽(삼각형이 대상 면)으로 삽입되며, 회전은 PowerPoint에서 그룹을 돌려 맞추세요.</p>
+      <div class="field">미리보기 <div id="datum-preview" class="preview"></div></div>
+      <ul id="datum-warnings" class="warnings"></ul>
+      <div id="datum-loaded" class="loaded" hidden></div>
+      <div class="buttons">
+        <button id="datum-insert" class="primary" disabled>새로 삽입</button>
+        <button id="datum-apply" class="primary" disabled hidden>선택한 기호에 적용</button>
+      </div>
+      <div class="buttons">
+        <button id="datum-load" class="secondary" disabled>선택한 도형 불러오기</button>
+      </div>
     </section>
 
     <section id="tab-symbol" role="tabpanel" hidden>
-      <p class="placeholder">특수기호 삽입은 M2에서 추가됩니다.</p>
+      <p class="muted">슬라이드 글자 안에 커서를 두고 누르면 그 위치에 들어갑니다. 커서가 없으면 새 글자 상자로 넣습니다.</p>
+      <div id="symbol-grid" class="symbol-grid"></div>
     </section>
 
     <section id="tab-info" role="tabpanel" hidden>
