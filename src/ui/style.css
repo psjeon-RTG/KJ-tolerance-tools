@@ -1,0 +1,36 @@
+:root {
+  --bg: #ffffff; --fg: #1f1f1f; --control-bg: #ffffff; --control-fg: #1f1f1f;
+  --muted: #5c5c5c; --accent: #003366; --accent-fg: #ffffff; --border: #c8c8c8;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 10px 12px;
+  background: var(--bg); color: var(--fg);
+  font: 13px "Segoe UI", "Malgun Gothic", sans-serif;
+}
+header { display: flex; align-items: baseline; gap: 8px; }
+h1 { font-size: 16px; margin: 0 0 6px; color: var(--fg); }
+h2 { font-size: 13px; margin: 12px 0 4px; }
+.muted { color: var(--muted); font-size: 11px; }
+.status { padding: 6px 8px; border: 1px solid var(--border); border-radius: 3px; margin-bottom: 8px; }
+.status.ok { border-left: 4px solid #2e7d32; }
+.status.err { border-left: 4px solid #c62828; }
+.tabs { display: flex; flex-wrap: wrap; gap: 2px; border-bottom: 1px solid var(--border); margin-bottom: 10px; }
+.tabs button {
+  background: transparent; color: var(--fg); border: 0; border-bottom: 3px solid transparent;
+  padding: 6px 8px; font: inherit; cursor: pointer;
+}
+.tabs button[aria-selected="true"] { border-bottom-color: var(--accent); font-weight: 600; }
+.field { display: block; margin: 6px 0; }
+select, input {
+  width: 100%; padding: 4px; font: 13px "Segoe UI Symbol", "Segoe UI", sans-serif;
+  background: var(--control-bg); color: var(--control-fg); border: 1px solid var(--border); border-radius: 2px;
+}
+button.primary {
+  width: 100%; margin-top: 10px; padding: 8px; font-size: 14px;
+  background: var(--accent); color: var(--accent-fg); border: 0; border-radius: 3px; cursor: pointer;
+}
+.placeholder { color: var(--muted); }
+table.grid { width: 100%; border-collapse: collapse; }
+table.grid th, table.grid td { border: 1px solid var(--border); padding: 3px 5px; text-align: left; }
+pre { white-space: pre-wrap; font-size: 11px; border: 1px solid var(--border); padding: 6px; }
