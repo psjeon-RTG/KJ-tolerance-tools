@@ -25,13 +25,52 @@
 
   <main>
     <section id="tab-fcf" role="tabpanel">
-      <label class="field">규격
-        <select id="standard">
-          <option value="ASME">ASME Y14.5-2018</option>
-          <option value="ISO">ISO GPS (ISO 1101)</option>
-        </select>
-      </label>
-      <p class="placeholder">기하공차 기입틀 작성·재편집은 다음 단계(M1)에서 추가됩니다.</p>
+      <div class="row">
+        <label class="field">규격
+          <select id="standard">
+            <option value="ASME">ASME Y14.5-2018</option>
+            <option value="ISO">ISO GPS (ISO 1101)</option>
+          </select>
+        </label>
+        <label class="field">기하특성
+          <select id="characteristic"></select>
+        </label>
+      </div>
+
+      <div class="row">
+        <label class="chk"><input type="checkbox" id="diameter" /> Ø</label>
+        <label class="field grow">공차값 <input id="tolerance" inputmode="decimal" /></label>
+        <label class="field">추가 글자 <input id="extra" placeholder="예: 돌출 높이" /></label>
+      </div>
+      <div class="field">공차 수정기호 <div id="modifiers" class="chips"></div></div>
+
+      <div class="row datums">
+        <label class="field">1차 데이텀 <input id="d1" maxlength="7" /><select id="d1m"></select></label>
+        <label class="field">2차 데이텀 <input id="d2" maxlength="7" /><select id="d2m"></select></label>
+        <label class="field">3차 데이텀 <input id="d3" maxlength="7" /><select id="d3m"></select></label>
+      </div>
+
+      <div class="field">미리보기 <div id="preview" class="preview"></div></div>
+      <ul id="warnings" class="warnings"></ul>
+
+      <div id="loaded" class="loaded" hidden></div>
+      <div class="buttons">
+        <button id="btn-insert" class="primary" disabled>새로 삽입</button>
+        <button id="btn-apply" class="primary" disabled hidden>선택한 기입틀에 적용</button>
+      </div>
+      <div class="buttons">
+        <button id="btn-load" class="secondary" disabled>선택한 기입틀 불러오기</button>
+        <button id="btn-new" class="secondary" hidden>새로 작성</button>
+      </div>
+
+      <details class="field">
+        <summary>표시 설정</summary>
+        <div class="row">
+          <label class="field">글자 크기(pt) <input id="font-size" type="number" min="6" max="48" step="1" /></label>
+          <label class="field">기호 배율(%) <input id="symbol-scale" type="number" min="80" max="250" step="5" /></label>
+          <label class="field">Ⓜ 등 배율(%) <input id="circled-scale" type="number" min="80" max="250" step="5" /></label>
+        </div>
+      </details>
     </section>
 
     <section id="tab-datum" role="tabpanel" hidden>
