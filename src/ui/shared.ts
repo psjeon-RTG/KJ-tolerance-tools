@@ -4,7 +4,7 @@ import type { Standard } from "../core/symbols";
 export const $ = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T;
 export type SetStatus = (msg: string, kind?: "ok" | "err") => void;
 
-const STYLE_KEY = "kj-fcf-style-v2";
+const STYLE_KEY = "kj-fcf-style-v3";
 
 function loadStyle(): DrawStyle {
   try {

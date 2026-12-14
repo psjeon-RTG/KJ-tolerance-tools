@@ -34,7 +34,7 @@ export interface DrawStyle {
 
 export const DEFAULT_STYLE: DrawStyle = {
   fontSize: 12,
-  scale: { symbol: 1.4, circled: 1.5 },
+  scale: { symbol: 1.4, circled: 1.35 },
   font: "Segoe UI Symbol",
 };
 
