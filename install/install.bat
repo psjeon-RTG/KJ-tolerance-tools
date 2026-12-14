@@ -26,14 +26,21 @@ if errorlevel 1 (
   echo 폴더 공유를 만듭니다. 확인 창이 뜨면 [예]를 눌러 주세요.
   powershell -NoProfile -Command "Start-Process cmd -Verb RunAs -Wait -ArgumentList '/c net share %SH%=%DIR%'"
 )
-dir "%UNC%" >nul 2>&1
-if errorlevel 1 (
-  echo.
-  echo [안내] 자동 공유에 실패했습니다. 아래처럼 직접 공유한 뒤 install.bat를 다시 실행하세요.
-  echo   C:\KJAddin 폴더 우클릭 - 속성 - 공유 탭 - 공유 - 공유
-  pause
-  exit /b 1
+rem    공유는 만든 뒤 반영까지 몇 초 걸릴 수 있어 최대 10초 다시 확인
+set "N=0"
+:waitshare
+dir "%UNC%" >nul 2>&1 && goto shared
+set /a N+=1
+if %N% lss 10 (
+  timeout /t 1 /nobreak >nul
+  goto waitshare
 )
+echo.
+echo [안내] 자동 공유에 실패했습니다. 아래처럼 직접 공유한 뒤 install.bat를 다시 실행하세요.
+echo   C:\KJAddin 폴더 우클릭 - 속성 - 공유 탭 - 공유 - 공유
+pause
+exit /b 1
+:shared
 rem 3) 신뢰할 수 있는 카탈로그 등록(Office 보안 센터의 카탈로그 추가와 같음)
 reg add "%CAT%" /v Id /t REG_SZ /d "{4B7E2C1A-9D3F-4A6B-8E21-5C0D7F3A9B44}" /f >nul
 reg add "%CAT%" /v Url /t REG_SZ /d "%UNC%" /f >nul
