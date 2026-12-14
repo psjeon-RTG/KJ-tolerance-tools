@@ -2,6 +2,7 @@ import { FIT_NAME } from "../core/iso286";
 import { evaluatePosition, manualFit, material, type Feature, type Modifier } from "../core/material";
 import { angleToLinear, fromLimits, linearToAngle, squareToCircle, toDms, toSymmetric, type LengthBase } from "../core/convert";
 import { fixed, floating, type FixedMode } from "../core/fastener";
+import { baseFree, baseWall, chainFree, chainWall, gdtAssembly, verdict, type FreeResult, type Range, type WallResult } from "../core/holepin";
 import { field, fmt, mountTool, num, readSizeTol, row, select, signed, sizeTolInput, val, type Tool } from "./tools";
 
 const clr = (v: number, pos: string, neg: string) => (v >= 0 ? [pos, fmt(v)] : [neg, fmt(-v)]) as [string, string];
@@ -179,11 +180,111 @@ const fixedTool: Tool = {
   note: "근거: ASME Y14.5-2018 비필수 부록 B. Ⓟ 미사용: T1 + T2(1 + 2P/D) = H − F, 직각도 정밀화: T1 + T2 + 2P·T3/D = H − F.",
 };
 
+const rg = (r: Range) => `${fmt(r.min)} ~ ${fmt(r.max)}`;
+const tone = (v: number) => (v > 0 ? "good" : v < 0 ? "bad" : "ok") as "good" | "bad" | "ok";
+const hpSizes = (p: string) => [sizeTolInput(`${p}h`, "구멍 지름 Ø(mm)", "10", "0.2"), sizeTolInput(`${p}p`, "핀 지름 Ø(mm)", "9", "0.2")];
+const freeOut = (r: FreeResult) => ({
+  headline: `편측 ${verdict(r.oneSide)} ${signed(r.oneSide)} / 양측 ${verdict(r.bothSides)} ${signed(r.bothSides)}`,
+  tone: tone(r.oneSide),
+  rows: [
+    ["지름 틈새(최소 구멍 − 최대 핀)", fmt(r.c)],
+    ["구멍 중심거리(mm)", rg(r.holeSpacing)],
+    ["핀 중심거리(mm)", rg(r.pinSpacing)],
+    ["중심거리 최대 어긋남", fmt(r.mismatch)],
+    ["편측(한쪽으로 몰 때) = 틈새 − 어긋남", signed(r.oneSide)],
+    ["양측(균등 배분) = 편측 ÷ 2", signed(r.bothSides)],
+  ] as [string, string][],
+});
+const wallOut = (r: WallResult) => ({
+  headline: r.pairs.map((p, i) => `${i ? "둘째" : "첫째"} ${verdict(p.margin)} ${signed(p.margin)}`).join(" / "),
+  tone: tone(r.worst),
+  rows: [
+    ["반경 틈새(최소 구멍 − 최대 핀) ÷ 2", fmt(r.c / 2)],
+    ...r.pairs.flatMap((p, i) => {
+      const n = i ? "둘째" : "첫째";
+      return [
+        [`${n} 구멍 위치(벽→중심)`, rg(p.hole)],
+        [`${n} 핀 위치(벽→중심)`, rg(p.pin)],
+        [`${n} 여유 = 반경 틈새 − 어긋남 ${fmt(p.mismatch)}`, signed(p.margin)],
+      ];
+    }),
+  ] as [string, string][],
+});
+
+const hpChain: Tool = {
+  id: "hp-chain",
+  title: "치수공차 Chain(자유 이동 조립)",
+  build: () => [...hpSizes("hc"), sizeTolInput("hcdh", "구멍 중심거리(mm)", "50", "0.2"), sizeTolInput("hcdp", "핀 중심거리(mm)", "50", "0.2")],
+  compute: () => freeOut(chainFree(readSizeTol("hch"), readSizeTol("hcp"), readSizeTol("hcdh"), readSizeTol("hcdp"))),
+  note: "두 핀이 각자 구멍 안에서 움직일 수 있는 조립. 편측 여유 = (최소 구멍 − 최대 핀) − 중심거리 최대 어긋남. 음수 = 간섭(조립 불가 가능).",
+};
+const hpBase: Tool = {
+  id: "hp-base",
+  title: "치수공차 Base Line(자유 이동 조립)",
+  build: () => [
+    ...hpSizes("hb"),
+    sizeTolInput("hbhl", "구멍 왼쪽 중심(기준면→, mm)", "25", "0.2"), sizeTolInput("hbhr", "구멍 오른쪽 중심(mm)", "75", "0.2"),
+    sizeTolInput("hbpl", "핀 왼쪽 중심(mm)", "25", "0.2"), sizeTolInput("hbpr", "핀 오른쪽 중심(mm)", "75", "0.2"),
+  ],
+  compute: () => freeOut(baseFree(readSizeTol("hbh"), readSizeTol("hbp"), readSizeTol("hbhl"), readSizeTol("hbhr"), readSizeTol("hbpl"), readSizeTol("hbpr"))),
+  note: "중심거리 = 오른쪽 − 왼쪽, 공차는 두 치수 공차의 합. 같은 값이라도 Chain보다 어긋남이 커집니다.",
+};
+const hpChainWall: Tool = {
+  id: "hp-chain-wall",
+  title: "치수공차 Chain(한쪽 벽 기준 조립)",
+  build: () => [
+    ...hpSizes("hw"),
+    sizeTolInput("hwhf", "벽→첫 구멍 중심(mm)", "25", "0.2"), sizeTolInput("hwhd", "구멍 중심거리(mm)", "50", "0.2"),
+    sizeTolInput("hwpf", "벽→첫 핀 중심(mm)", "25", "0.2"), sizeTolInput("hwpd", "핀 중심거리(mm)", "50", "0.2"),
+  ],
+  compute: () => wallOut(chainWall(readSizeTol("hwh"), readSizeTol("hwp"), readSizeTol("hwhf"), readSizeTol("hwhd"), readSizeTol("hwpf"), readSizeTol("hwpd"))),
+  note: "두 부품을 같은 벽에 붙여 조립. 쌍마다 여유 = (최소 구멍 − 최대 핀)/2 − 벽→중심 최대 어긋남. 둘째 위치 = 첫 위치 + 중심거리(공차 누적).",
+};
+const hpBaseWall: Tool = {
+  id: "hp-base-wall",
+  title: "치수공차 Base Line(한쪽 벽 기준 조립)",
+  build: () => [
+    ...hpSizes("hx"),
+    sizeTolInput("hxhl", "벽→왼쪽 구멍(mm)", "25", "0.2"), sizeTolInput("hxhr", "벽→오른쪽 구멍(mm)", "75", "0.2"),
+    sizeTolInput("hxpl", "벽→왼쪽 핀(mm)", "25", "0.2"), sizeTolInput("hxpr", "벽→오른쪽 핀(mm)", "75", "0.2"),
+  ],
+  compute: () => wallOut(baseWall(readSizeTol("hxh"), readSizeTol("hxp"), readSizeTol("hxhl"), readSizeTol("hxhr"), readSizeTol("hxpl"), readSizeTol("hxpr"))),
+  note: "벽에서 각 중심을 직접 지정. 쌍마다 여유 = (최소 구멍 − 최대 핀)/2 − 벽→중심 최대 어긋남.",
+};
+const hpGdt: Tool = {
+  id: "hp-gdt",
+  title: "GD&T 위치도(2개 크기 형체·패턴)",
+  build: () => [
+    field("구멍·핀 개수(쌍)", "hg-n", "2"),
+    select("구멍 재료조건", "hg-hm", MODS), sizeTolInput("hgh", "구멍 지름 Ø(mm)", "9", "0.2"), field("구멍 위치도 Ø(mm)", "hg-ht", "0.3"),
+    select("핀 재료조건", "hg-pm", MODS), sizeTolInput("hgp", "핀 지름 Ø(mm)", "9", "0.2"), field("핀 위치도 Ø(mm)", "hg-pt", "0.3"),
+  ],
+  compute() {
+    const n = Math.max(1, Math.round(num("hg-n")) || 2);
+    const r = gdtAssembly(
+      { size: readSizeTol("hgh"), pos: num("hg-ht"), mod: val("hg-hm") as Modifier },
+      { size: readSizeTol("hgp"), pos: num("hg-pt"), mod: val("hg-pm") as Modifier },
+    );
+    return {
+      headline: `${n}쌍 동시 ${verdict(r.oneSide)}: 편측 ${signed(r.oneSide)} / 양측 ${signed(r.bothSides)}`,
+      tone: tone(r.oneSide),
+      rows: [
+        ["구멍 최악 내측 경계", `${fmt(r.holeBoundary)} (최대 위치도 Ø${fmt(r.holeTolMax)})`],
+        ["핀 최악 외측 경계", `${fmt(r.pinBoundary)} (최대 위치도 Ø${fmt(r.pinTolMax)})`],
+        ["편측(지름) = 구멍 경계 − 핀 경계", signed(r.oneSide)],
+        ["양측(반경) = 편측 ÷ 2", signed(r.bothSides)],
+      ],
+    };
+  },
+  note: "공통 데이텀 A·B·C 정렬, 구멍·핀 기본 위치 일치, 데이텀 이동·축 기울기 제외. 구멍 경계: MMC·RFS = 최소 구멍 − t, LMC = 최소 구멍 − (t + 크기 공차 폭). 핀은 반대. 같은 패턴이면 개수와 관계없이 모든 쌍이 같은 조건이라 동시에 성립합니다. 근거: ASME Y14.5-2018 1.3(VC·RC).",
+};
+
 export const TOOL_TABS: { tab: string; tools: Tool[] }[] = [
   { tab: "manual", tools: [manual] },
   { tab: "material", tools: [mat, pos] },
   { tab: "convert", tools: [symTool, limTool, sqTool, angTool] },
   { tab: "fastener", tools: [floatTool, fixedTool] },
+  { tab: "holepin", tools: [hpChain, hpBase, hpChainWall, hpBaseWall, hpGdt] },
 ];
 
 export function initTools(write: (rows: (string | number)[][]) => Promise<void>, setStatus: (m: string, k?: "ok" | "err") => void) {
