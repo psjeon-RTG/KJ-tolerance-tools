@@ -5,11 +5,11 @@
            xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
            xsi:type="TaskPaneApp">
   <Id>111d3e4e-7b88-4088-b31c-4cd2854c8700</Id>
-  <Version>0.6.1.0</Version>
+  <Version>0.6.2.0</Version>
   <ProviderName>Kwangjin</ProviderName>
   <DefaultLocale>ko-KR</DefaultLocale>
   <DisplayName DefaultValue="KJ GD&amp;T Studio"/>
-  <Description DefaultValue="기하공차 기입틀(FCF)·데이텀·특수기호를 편집 가능한 도형으로 작성·재편집"/>
+  <Description DefaultValue="FCF(기하공차 기입틀)·데이텀·특수기호를 편집 가능한 도형으로 작성·재편집"/>
   <IconUrl DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/icon-32.png"/>
   <HighResolutionIconUrl DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/icon-64.png"/>
   <SupportUrl DefaultValue="https://github.com/psjeon-rtg/kj-tolerance-tools"/>
@@ -75,12 +75,12 @@
       </bt:Urls>
       <bt:ShortStrings>
         <bt:String id="GetStarted.Title" DefaultValue="KJ GD&amp;T Studio"/>
-        <bt:String id="Group.Label" DefaultValue="광진 GD&amp;T"/>
+        <bt:String id="Group.Label" DefaultValue="GD&amp;T"/>
         <bt:String id="Button.Label" DefaultValue="스튜디오"/>
       </bt:ShortStrings>
       <bt:LongStrings>
-        <bt:String id="GetStarted.Desc" DefaultValue="홈 탭 [광진 GD&amp;T] 그룹의 [스튜디오] 버튼을 누르세요."/>
-        <bt:String id="Button.Tip" DefaultValue="기입틀·데이텀·특수기호 작업창을 엽니다."/>
+        <bt:String id="GetStarted.Desc" DefaultValue="홈 탭 [GD&amp;T] 그룹의 [스튜디오] 버튼을 누르세요."/>
+        <bt:String id="Button.Tip" DefaultValue="FCF·데이텀·특수기호 작업창을 엽니다."/>
       </bt:LongStrings>
     </Resources>
   </VersionOverrides>

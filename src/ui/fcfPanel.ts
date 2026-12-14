@@ -217,7 +217,7 @@ function setLoaded(groupId: string | null, note = "") {
   loadedGroupId = groupId;
   const box = $<HTMLDivElement>("loaded");
   box.hidden = !groupId;
-  box.textContent = groupId ? `불러온 기입틀을 수정 중입니다. ${note}` : "";
+  box.textContent = groupId ? `불러온 FCF를 수정 중입니다. ${note}` : "";
   $<HTMLButtonElement>("btn-apply").hidden = !groupId;
   $<HTMLButtonElement>("btn-new").hidden = !groupId;
 }
@@ -243,14 +243,14 @@ export function initFcfPanel(setStatus: SetStatus, officeReady: boolean) {
   $("btn-insert").addEventListener("click", () =>
     run("#tab-fcf", setStatus, async () => {
       await insertFcf(data, shared.style);
-      return "기입틀을 삽입했습니다. 계속 누르면 겹치지 않게 아래에 추가됩니다.";
+      return "FCF를 삽입했습니다. 계속 누르면 겹치지 않게 아래에 추가됩니다.";
     }),
   );
 
   $("btn-load").addEventListener("click", () =>
     run("#tab-fcf", setStatus, async () => {
       const r = await loadSelected();
-      if (!r) throw new Error("광진 도구로 만든 기입틀이나 데이텀 기호를 선택한 뒤 누르세요.");
+      if (!r) throw new Error("Studio로 만든 FCF나 데이텀 기호를 선택한 뒤 누르세요.");
       if (r.kind === "datum") {
         showLoadedDatum(r.groupId, r.data);
         return "데이텀 형체 기호를 불러왔습니다([데이텀] 탭).";
@@ -265,13 +265,13 @@ export function initFcfPanel(setStatus: SetStatus, officeReady: boolean) {
         ? `슬라이드 글자를 해석하지 못한 칸(${r.fallbackRoles.map((x) => ROLE_NAME[x] ?? x).join(", ")})은 저장값을 사용했습니다.`
         : "";
       setLoaded(r.groupId, note);
-      return "불러왔습니다. 고친 뒤 [선택한 기입틀에 적용]을 누르세요.";
+      return "불러왔습니다. 고친 뒤 [선택한 FCF에 적용]을 누르세요.";
     }),
   );
 
   $("btn-apply").addEventListener("click", () =>
     run("#tab-fcf", setStatus, async () => {
-      if (!loadedGroupId) throw new Error("먼저 기입틀을 불러오세요.");
+      if (!loadedGroupId) throw new Error("먼저 FCF를 불러오세요.");
       await replaceFcf(loadedGroupId, data, shared.style);
       setLoaded(null);
       return `같은 위치에 교체했습니다: ${findCharacteristic(data.characteristic)?.name ?? ""}`;
@@ -280,7 +280,7 @@ export function initFcfPanel(setStatus: SetStatus, officeReady: boolean) {
 
   $("btn-new").addEventListener("click", () => {
     setLoaded(null);
-    setStatus("새 기입틀 작성 모드입니다.", "ok");
+    setStatus("새 FCF 작성 모드입니다.", "ok");
   });
 }
 
