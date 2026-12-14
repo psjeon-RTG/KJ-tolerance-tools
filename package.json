@@ -1,6 +1,6 @@
 {
   "name": "kj-tolerance-tools",
-  "version": "0.12.1",
+  "version": "0.12.2",
   "private": true,
   "description": "KJ GD&T Studio(PowerPoint FCF)·KJ Fit Studio(엑셀 끼워맞춤) 애드인",
   "type": "module",

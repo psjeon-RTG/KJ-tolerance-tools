@@ -294,6 +294,8 @@ export function initFcfPanel(setStatus: SetStatus, officeReady: boolean) {
 
   $<HTMLButtonElement>("btn-insert").disabled = false;
   $<HTMLButtonElement>("btn-load").disabled = false;
+  // [적용]은 불러온 뒤에만 보이지만, run()이 이전 잠금 상태를 복원하므로 미리 풀어 둔다
+  $<HTMLButtonElement>("btn-apply").disabled = false;
 
   $("btn-insert").addEventListener("click", () =>
     run("#tab-fcf", setStatus, async () => {
