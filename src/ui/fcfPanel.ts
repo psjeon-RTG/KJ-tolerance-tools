@@ -20,7 +20,7 @@ import { DEFAULT_STYLE, insertFcf, loadSelected, replaceFcf } from "../ppt/fcfSh
 import { $, el, option, renderWarnings, run, shared, type SetStatus } from "./shared";
 import { showLoadedDatum, showLoadedTarget } from "./datumPanel";
 
-let data: FcfData = defaultFcf("ASME");
+let data: FcfData = defaultFcf(shared.std);
 let loadedGroupId: string | null = null;
 
 /** 한 행 입력칸 묶음(1행·2행 공통) */
@@ -118,7 +118,7 @@ function rebuild() {
 function writeForm() {
   $<HTMLSelectElement>("standard").value = data.std;
   $<HTMLSelectElement>("structure").value = data.structure;
-  shared.std = data.std;
+  shared.setStd(data.std);
   rebuild();
   row1.write(data);
   row2.write(data.row2);
@@ -234,6 +234,12 @@ export function initFcfPanel(setStatus: SetStatus, officeReady: boolean) {
   document.querySelectorAll<HTMLElement>("#tab-fcf > .row input, #tab-fcf > .row select, #extras input, #extras select, #tab-fcf details input").forEach((x) => {
     x.addEventListener("input", readForm);
     x.addEventListener("change", readForm);
+  });
+  // 데이텀 탭에서 규격을 바꿨으면 FCF에도 반영
+  document.querySelector('.tabs button[data-tab="fcf"]')?.addEventListener("click", () => {
+    if (shared.std === data.std) return;
+    $<HTMLSelectElement>("standard").value = shared.std;
+    readForm();
   });
   if (!officeReady) return;
 

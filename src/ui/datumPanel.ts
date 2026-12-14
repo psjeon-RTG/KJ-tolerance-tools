@@ -33,6 +33,8 @@ const num = (id: string, fallback: number) => {
 };
 
 function read() {
+  const std = $<HTMLSelectElement>("dt-std").value as typeof shared.std;
+  if (std !== shared.std) shared.setStd(std);
   kind = $<HTMLSelectElement>("dt-kind").value as Kind;
   const dir = (dirInputs().find((i) => i.checked)?.value ?? (kind === "feature" ? feature.dir : target.dir)) as Dir;
   if (kind === "feature") {
@@ -61,6 +63,7 @@ function read() {
 }
 
 function write() {
+  $<HTMLSelectElement>("dt-std").value = shared.std;
   $<HTMLSelectElement>("dt-kind").value = kind;
   $("df-letter").value = feature.letter;
   $("df-leader").value = String(feature.leader);
@@ -138,7 +141,10 @@ export function initDatumPanel(setStatus: SetStatus, officeReady: boolean) {
   });
   $("dt-kind").addEventListener("change", write);
   // 규격이 바뀌었을 수 있으니 탭을 열 때 다시 그림
-  document.querySelector('.tabs button[data-tab="datum"]')?.addEventListener("click", read);
+  document.querySelector('.tabs button[data-tab="datum"]')?.addEventListener("click", () => {
+    $<HTMLSelectElement>("dt-std").value = shared.std;
+    read();
+  });
   if (!officeReady) return;
   for (const id of ["datum-insert", "datum-load"]) $<HTMLButtonElement>(id).disabled = false;
 

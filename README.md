@@ -13,7 +13,7 @@
 PowerPoint: `install/` + `docs/kj-fcf.xml`, 엑셀: `install-fit/` + `docs/kj-fit.xml`. 각 폴더의 `install.bat` + 매니페스트 을 한 폴더에 넣어 압축해 배포한다. 사용자는 `install.bat` 더블클릭 → PowerPoint 실행.
 현재 사용자 레지스트리(HKCU `…\Office\16.0\WEF\Developer`)에 매니페스트 경로를 등록하는 사이드로드 방식이다(Microsoft 문서상 개발·시험용). 배치 파일은 CP949·CRLF로 저장한다.
 
-## 현재 상태: 0.10.0 (엑셀: 끼워맞춤·재료조건·위치도·공차 변환·Fixed/Floating·누적공차·홀/핀 간섭)
+## 현재 상태: 0.11.0 (리본 전용 탭 · 엑셀: 끼워맞춤·재료조건·위치도·공차 변환·Fixed/Floating·누적공차·홀/핀 간섭)
 - 기입틀(FCF): 규격별 기호 세트(ASME 12종, ISO 14종), 공차·데이텀 수정기호, 입력 검사, 미리보기
 - 구조: 단일 / 복합(기호 1칸, 2행) / 단일 2개
 - 크기 치수 행(Ø10±0.1, 편측 +/−), 앞·뒤·오른쪽·아래 주석(2X, THRU, SEP REQT 등)

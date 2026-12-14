@@ -25,6 +25,6 @@ echo 다음 순서로 한 번만 추가하세요.
 echo   1. PowerPoint 실행
 echo   2. 삽입 - 추가 기능 - 고급(내 추가 기능)
 echo   3. 개발자 추가 기능 목록의 KJ GD^&T Studio 선택 - 추가
-echo   4. 홈 탭 오른쪽 [GD^&T] 그룹에 [스튜디오] 버튼 확인
+echo   4. 리본에 [GD^&T] 탭(FCF·데이텀·특수기호 버튼) 확인
 echo.
 pause

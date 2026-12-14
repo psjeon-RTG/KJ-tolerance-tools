@@ -5,6 +5,15 @@ export const $ = <T extends HTMLElement = HTMLInputElement>(id: string) => docum
 export type SetStatus = (msg: string, kind?: "ok" | "err") => void;
 
 const STYLE_KEY = "kj-fcf-style-v3";
+const STD_KEY = "kj-std";
+
+function loadStd(): Standard {
+  try {
+    return localStorage.getItem(STD_KEY) === "ISO" ? "ISO" : "ASME";
+  } catch {
+    return "ASME";
+  }
+}
 
 function loadStyle(): DrawStyle {
   try {
@@ -19,7 +28,16 @@ function loadStyle(): DrawStyle {
 /** 작업창 공통 상태: 표시 설정과 현재 규격 */
 export const shared = {
   style: loadStyle(),
-  std: "ASME" as Standard,
+  std: loadStd(),
+  /** 규격을 바꾸고 기억(리본 버튼별로 작업창을 따로 열어도 같은 규격) */
+  setStd(std: Standard) {
+    this.std = std;
+    try {
+      localStorage.setItem(STD_KEY, std);
+    } catch {
+      /* 저장 불가 시 무시 */
+    }
+  },
   saveStyle() {
     localStorage.setItem(STYLE_KEY, JSON.stringify(this.style));
   },
