@@ -16,6 +16,7 @@ powershell -NoProfile -Command "Start-Process cmd -Verb RunAs -Wait -ArgumentLis
 goto done
 :keep
 echo 다른 KJ 애드인이 남아 있어 공유 폴더와 카탈로그 등록은 그대로 둡니다.
+echo 캐시를 지우므로 다른 KJ 애드인 탭이 사라지면 [공유 폴더]에서 다시 추가하세요.
 :done
 rem Office가 이미 추가한 애드인 정보(캐시)를 지워야 탭이 바로 사라진다
 if exist "%LOCALAPPDATA%\Microsoft\Office\16.0\Wef" rmdir /S /Q "%LOCALAPPDATA%\Microsoft\Office\16.0\Wef" >nul 2>&1
