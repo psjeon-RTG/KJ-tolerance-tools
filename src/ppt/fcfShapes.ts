@@ -16,15 +16,22 @@ import {
 } from "../core/fcf";
 import {
   DATUM_TAG_KEY,
+  TARGET_TAG_KEY,
   deserializeDatum,
+  deserializeTarget,
   serializeDatum,
+  serializeTarget,
+  targetSizeText,
   type DatumSymbolData,
+  type DatumTargetData,
 } from "../core/datumSymbol";
-import { layoutDatumSymbol, layoutFcf, placeNew, type Item, type Rect } from "../core/layout";
+import { LINE_W, datumFeaturePrims, datumTargetPrims, needsRotation, normalize, rotationFor, type Prim } from "../core/annot";
+import { layoutFcf, placeNew, type Item, type Rect } from "../core/layout";
 
 export const GROUP_NAME = "KJ_FCF";
 const CELL_PREFIX = "KJ_FCF:";
 const DATUM_GROUP = "KJ_DATUM";
+const TARGET_GROUP = "KJ_DTGT";
 
 export interface DrawStyle {
   fontSize: number;
@@ -115,55 +122,145 @@ async function drawFcf(
   return group;
 }
 
-/** 데이텀 피처 기호: 네모(문자) + 지시선 + 삼각형 */
-async function drawDatum(
-  context: PowerPoint.RequestContext,
-  slide: PowerPoint.Slide,
-  data: DatumSymbolData,
-  style: DrawStyle,
-  at: { left: number; top: number },
-): Promise<PowerPoint.Shape> {
-  const L = layoutDatumSymbol(style.fontSize);
-  const box = slide.shapes.addGeometricShape(PowerPoint.GeometricShapeType.rectangle, {
-    left: at.left + L.box.left, top: at.top + L.box.top, width: L.box.width, height: L.box.height,
-  });
-  box.name = "KJ_DATUM:box";
-  box.fill.setSolidColor("#FFFFFF");
-  box.lineFormat.color = "#000000";
-  box.lineFormat.weight = 0.75;
-  const tf = box.textFrame;
+export const rotationSupported = () => Office.context.requirements.isSetSupported("PowerPointApi", "1.10");
+
+function plainText(tf: PowerPoint.TextFrame, text: string, style: DrawStyle) {
   tf.leftMargin = 0; tf.rightMargin = 0; tf.topMargin = 0; tf.bottomMargin = 0;
   tf.wordWrap = false;
+  tf.autoSizeSetting = PowerPoint.ShapeAutoSize.autoSizeNone;
   tf.verticalAlignment = PowerPoint.TextVerticalAlignment.middleCentered;
-  tf.textRange.text = data.letter.trim();
+  tf.textRange.text = text;
   tf.textRange.font.name = style.font;
   tf.textRange.font.size = style.fontSize;
   tf.textRange.font.color = "#000000";
   tf.textRange.paragraphFormat.horizontalAlignment = PowerPoint.ParagraphHorizontalAlignment.center;
+}
 
-  const line = slide.shapes.addLine(PowerPoint.ConnectorType.straight, {
-    left: at.left + L.line.x, top: at.top + L.line.y1, width: 0, height: L.line.y2 - L.line.y1,
-  });
-  line.name = "KJ_DATUM:line";
-  line.lineFormat.color = "#000000";
-  line.lineFormat.weight = 0.75;
+function outline(s: PowerPoint.Shape) {
+  s.lineFormat.color = "#000000";
+  s.lineFormat.weight = LINE_W;
+}
 
-  const tri = slide.shapes.addGeometricShape(PowerPoint.GeometricShapeType.triangle, {
-    left: at.left + L.triangle.left, top: at.top + L.triangle.top, width: L.triangle.width, height: L.triangle.height,
-  });
-  tri.name = "KJ_DATUM:triangle";
-  if (data.filled) tri.fill.setSolidColor("#000000");
-  else tri.fill.setSolidColor("#FFFFFF");
-  tri.lineFormat.color = "#000000";
-  tri.lineFormat.weight = 0.75;
+/** 수평·수직 실선은 가는 사각형으로 그린다(선 도형 폭 0 문제 회피) */
+function solidBar(slide: PowerPoint.Slide, x: number, y: number, w: number, h: number, name: string) {
+  const s = slide.shapes.addGeometricShape(PowerPoint.GeometricShapeType.rectangle, { left: x, top: y, width: Math.max(w, LINE_W), height: Math.max(h, LINE_W) });
+  s.name = name;
+  s.fill.setSolidColor("#000000");
+  s.lineFormat.visible = false;
+  return s;
+}
+
+/** 기본 요소 → PowerPoint 도형 */
+function drawPrims(slide: PowerPoint.Slide, prims: Prim[], at: { left: number; top: number }, style: DrawStyle): PowerPoint.Shape[] {
+  const X = (v: number) => at.left + v;
+  const Y = (v: number) => at.top + v;
+  const out: PowerPoint.Shape[] = [];
+  for (const p of prims) {
+    switch (p.type) {
+      case "rect": {
+        const s = slide.shapes.addGeometricShape(PowerPoint.GeometricShapeType.rectangle, { left: X(p.x), top: Y(p.y), width: p.w, height: p.h });
+        s.name = p.name;
+        s.fill.setSolidColor(p.fill);
+        if (p.stroke) outline(s); else s.lineFormat.visible = false;
+        if (p.text !== undefined) plainText(s.textFrame, p.text, style);
+        out.push(s);
+        break;
+      }
+      case "ellipse": {
+        const s = slide.shapes.addGeometricShape(PowerPoint.GeometricShapeType.ellipse, { left: X(p.x), top: Y(p.y), width: p.w, height: p.h });
+        s.name = p.name;
+        s.fill.setSolidColor("#FFFFFF");
+        outline(s);
+        out.push(s);
+        break;
+      }
+      case "text": {
+        const s = slide.shapes.addTextBox(p.text, { left: X(p.x), top: Y(p.y), width: p.w, height: p.h });
+        s.name = p.name;
+        s.fill.clear();
+        s.lineFormat.visible = false;
+        plainText(s.textFrame, p.text, style);
+        out.push(s);
+        break;
+      }
+      case "dot": {
+        const s = slide.shapes.addGeometricShape(PowerPoint.GeometricShapeType.ellipse, { left: X(p.cx - p.r), top: Y(p.cy - p.r), width: p.r * 2, height: p.r * 2 });
+        s.name = p.name;
+        s.fill.setSolidColor("#000000");
+        s.lineFormat.visible = false;
+        out.push(s);
+        break;
+      }
+      case "line": {
+        const x0 = Math.min(p.x1, p.x2), y0 = Math.min(p.y1, p.y2);
+        const w = Math.abs(p.x2 - p.x1), h = Math.abs(p.y2 - p.y1);
+        if ((w === 0 || h === 0) && !p.dashed) {
+          // 수평·수직 실선
+          out.push(w === 0 ? solidBar(slide, X(p.x1 - LINE_W / 2), Y(y0), LINE_W, h, p.name) : solidBar(slide, X(x0), Y(p.y1 - LINE_W / 2), w, LINE_W, p.name));
+          break;
+        }
+        let s: PowerPoint.Shape;
+        if (needsRotation(p)) {
+          // 오른쪽 위↔왼쪽 아래 대각선: 왼쪽 위→오른쪽 아래 선을 폭·높이 바꿔 그린 뒤 90° 회전
+          const cx = (p.x1 + p.x2) / 2, cy = (p.y1 + p.y2) / 2;
+          s = slide.shapes.addLine(PowerPoint.ConnectorType.straight, { left: X(cx - h / 2), top: Y(cy - w / 2), width: Math.max(h, 0.01), height: Math.max(w, 0.01) });
+          s.rotation = 90;
+        } else {
+          s = slide.shapes.addLine(PowerPoint.ConnectorType.straight, { left: X(x0), top: Y(y0), width: Math.max(w, 0.01), height: Math.max(h, 0.01) });
+        }
+        s.name = p.name;
+        outline(s);
+        if (p.dashed) s.lineFormat.dashStyle = PowerPoint.ShapeLineDashStyle.dash;
+        out.push(s);
+        break;
+      }
+      case "triangle": {
+        const box = { left: X(p.cx - p.w / 2), top: Y(p.cy - p.h / 2), width: p.w, height: p.h };
+        let s: PowerPoint.Shape;
+        if (p.apex === "D") s = slide.shapes.addGeometricShape(PowerPoint.GeometricShapeType.flowChartMerge, box);
+        else {
+          s = slide.shapes.addGeometricShape(PowerPoint.GeometricShapeType.triangle, box);
+          if (p.apex !== "U") s.rotation = rotationFor(p.apex);
+        }
+        s.name = p.name;
+        s.fill.setSolidColor(p.filled ? "#000000" : "#FFFFFF");
+        outline(s);
+        out.push(s);
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+async function drawGroup(
+  context: PowerPoint.RequestContext,
+  slide: PowerPoint.Slide,
+  prims: Prim[],
+  at: { left: number; top: number },
+  style: DrawStyle,
+  groupName: string,
+  tag: [string, string],
+): Promise<PowerPoint.Shape> {
+  if (!rotationSupported() && prims.some(needsRotation))
+    throw new Error("이 방향은 도형 회전(PowerPointApi 1.10)이 필요한데, 이 PowerPoint는 지원하지 않습니다. 위·아래 방향을 쓰세요.");
+  const shapes = drawPrims(slide, prims, at, style);
   await context.sync();
-
-  const group = slide.shapes.addGroup([box, line, tri]);
-  group.name = DATUM_GROUP;
-  group.tags.add(DATUM_TAG_KEY, serializeDatum(data));
+  const group = slide.shapes.addGroup(shapes);
+  group.name = groupName;
+  group.tags.add(tag[0], tag[1]);
   await context.sync();
   return group;
 }
+
+const featurePrims = (d: DatumSymbolData, style: DrawStyle) => normalize(datumFeaturePrims(d, style.fontSize));
+const targetPrims = (d: DatumTargetData, style: DrawStyle) =>
+  normalize(datumTargetPrims({ sizeText: targetSizeText(d), label: d.label, dir: d.dir, leader: d.leader, dashed: d.dashed, end: d.end }, style.fontSize));
+
+const drawDatum = (c: PowerPoint.RequestContext, s: PowerPoint.Slide, d: DatumSymbolData, style: DrawStyle, at: { left: number; top: number }) =>
+  drawGroup(c, s, featurePrims(d, style).prims, at, style, DATUM_GROUP, [DATUM_TAG_KEY, serializeDatum(d)]);
+const drawTarget = (c: PowerPoint.RequestContext, s: PowerPoint.Slide, d: DatumTargetData, style: DrawStyle, at: { left: number; top: number }) =>
+  drawGroup(c, s, targetPrims(d, style).prims, at, style, TARGET_GROUP, [TARGET_TAG_KEY, serializeTarget(d)]);
 
 /** 슬라이드에 있는 광진 도형들의 위치 */
 async function existingRects(context: PowerPoint.RequestContext, slide: PowerPoint.Slide): Promise<Rect[]> {
@@ -211,15 +308,36 @@ export async function insertFcf(data: FcfData, style: DrawStyle = DEFAULT_STYLE)
 export async function insertDatumSymbol(data: DatumSymbolData, style: DrawStyle = DEFAULT_STYLE): Promise<void> {
   await PowerPoint.run(async (context) => {
     const slide = await currentSlide(context);
-    const { width, height } = layoutDatumSymbol(style.fontSize);
+    const { width, height } = featurePrims(data, style);
     const pos = await findPlace(context, slide, { width, height });
     await drawDatum(context, slide, data, style, pos);
   });
 }
 
+export async function insertDatumTarget(data: DatumTargetData, style: DrawStyle = DEFAULT_STYLE): Promise<void> {
+  await PowerPoint.run(async (context) => {
+    const slide = await currentSlide(context);
+    const { width, height } = targetPrims(data, style);
+    const pos = await findPlace(context, slide, { width, height });
+    await drawTarget(context, slide, data, style, pos);
+  });
+}
+
 export type LoadedShape =
   | ({ kind: "fcf"; groupId: string } & MergeResult)
-  | { kind: "datum"; groupId: string; data: DatumSymbolData };
+  | { kind: "datum"; groupId: string; data: DatumSymbolData }
+  | { kind: "target"; groupId: string; data: DatumTargetData };
+
+/** 그룹 안 도형 이름 → 글자 */
+async function innerTexts(context: PowerPoint.RequestContext, top: PowerPoint.Shape, names: string[]): Promise<Record<string, string>> {
+  const inner = top.group.shapes;
+  inner.load("items/name");
+  await context.sync();
+  const found = inner.items.filter((s) => names.includes(s.name)).map((s) => ({ name: s.name, tr: s.textFrame.textRange }));
+  found.forEach((f) => f.tr.load("text"));
+  await context.sync();
+  return Object.fromEntries(found.map((f) => [f.name, f.tr.text.trim()]));
+}
 
 /** 선택한 광진 도형을 읽는다. 광진 도형이 아니면 null. */
 export async function loadSelected(): Promise<LoadedShape | null> {
@@ -228,25 +346,31 @@ export async function loadSelected(): Promise<LoadedShape | null> {
     if (!top) return null;
     const fcfTag = top.tags.getItemOrNullObject(TAG_KEY);
     const datumTag = top.tags.getItemOrNullObject(DATUM_TAG_KEY);
+    const targetTag = top.tags.getItemOrNullObject(TARGET_TAG_KEY);
     fcfTag.load("value");
     datumTag.load("value");
+    targetTag.load("value");
     await context.sync();
 
     if (!datumTag.isNullObject) {
       const saved = deserializeDatum(datumTag.value);
       if (!saved) return null;
       // 슬라이드 글자 우선
-      const inner = top.group.shapes;
-      inner.load("items/name");
-      await context.sync();
-      const boxShape = inner.items.find((s) => s.name === "KJ_DATUM:box");
-      if (boxShape) {
-        const tr = boxShape.textFrame.textRange;
-        tr.load("text");
-        await context.sync();
-        if (/^[A-Z]{1,2}$/.test(tr.text.trim())) saved.letter = tr.text.trim();
-      }
+      const t = await innerTexts(context, top, ["KJ_DATUM:box"]);
+      if (/^[A-Z]{1,2}$/.test(t["KJ_DATUM:box"] ?? "")) saved.letter = t["KJ_DATUM:box"];
       return { kind: "datum", groupId: top.id, data: saved };
+    }
+    if (!targetTag.isNullObject) {
+      const saved = deserializeTarget(targetTag.value);
+      if (!saved) return null;
+      const t = await innerTexts(context, top, ["KJ_DTGT:size", "KJ_DTGT:label"]);
+      if (t["KJ_DTGT:label"]) saved.label = t["KJ_DTGT:label"];
+      const sz = t["KJ_DTGT:size"];
+      if (sz !== undefined) {
+        const m = /^(Ø|□)?\s*(\d+(?:\.\d+)?)?$/.exec(sz);
+        if (m) { saved.sizePrefix = m[1] ?? ""; saved.size = m[2] ?? ""; }
+      }
+      return { kind: "target", groupId: top.id, data: saved };
     }
     if (fcfTag.isNullObject) return null;
     const saved = deserialize(fcfTag.value);
@@ -285,6 +409,9 @@ export const replaceFcf = (groupId: string, data: FcfData, style: DrawStyle = DE
 
 export const replaceDatumSymbol = (groupId: string, data: DatumSymbolData, style: DrawStyle = DEFAULT_STYLE) =>
   replaceAt(groupId, (c, s, at) => drawDatum(c, s, data, style, at));
+
+export const replaceDatumTarget = (groupId: string, data: DatumTargetData, style: DrawStyle = DEFAULT_STYLE) =>
+  replaceAt(groupId, (c, s, at) => drawTarget(c, s, data, style, at));
 
 /**
  * 특수기호를 글자 커서 위치에 넣는다(선택한 글자가 있으면 바꿈).

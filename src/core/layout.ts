@@ -125,30 +125,6 @@ export function layoutFcf(d: FcfData, fontSize: number, scale: GlyphScale): { it
   return { items, width, height };
 }
 
-/** 데이텀 피처 기호 배치: 위 네모(문자) → 지시선 → 아래 삼각형(밑변이 대상 면에 닿음) */
-export function layoutDatumSymbol(fontSize: number): {
-  box: Rect;
-  line: { x: number; y1: number; y2: number };
-  triangle: Rect;
-  width: number;
-  height: number;
-} {
-  const f = fontSize;
-  const s = Math.round(f * 2);
-  const lineLen = Math.round(f * 1.4);
-  const tw = Math.round(f * 1.2);
-  const th = Math.round(f * 1.0);
-  const width = Math.max(s, tw);
-  const cx = width / 2;
-  return {
-    box: { left: cx - s / 2, top: 0, width: s, height: s },
-    line: { x: cx, y1: s, y2: s + lineLen },
-    triangle: { left: cx - tw / 2, top: s + lineLen, width: tw, height: th },
-    width,
-    height: s + lineLen + th,
-  };
-}
-
 const overlaps = (a: Rect, b: Rect) =>
   a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
 

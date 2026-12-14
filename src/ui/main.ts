@@ -10,6 +10,7 @@ const FEATURE_LABEL: Record<Feature, string> = {
   selection: "선택 도형 읽기",
   tags: "재편집 데이터 저장",
   groupAndTable: "그룹·표",
+  rotation: "도형 회전(선택: 데이텀 기호 좌우·대각선)",
 };
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;

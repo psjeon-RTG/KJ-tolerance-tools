@@ -11,7 +11,7 @@ import {
   validate,
   type FcfData,
 } from "../src/core/fcf";
-import { layoutDatumSymbol, layoutFcf } from "../src/core/layout";
+import { layoutFcf } from "../src/core/layout";
 import { defaultDatumSymbol, validateDatumSymbol } from "../src/core/datumSymbol";
 
 const scale = { symbol: 1.4, circled: 1.5 };
@@ -116,12 +116,6 @@ describe("배치", () => {
     const bottom = items.find((i) => i.role === "bottom")!;
     expect(sym.top).toBe(top.height);
     expect(bottom.top).toBe(sym.top + sym.height);
-  });
-  it("데이텀 기호: 네모 → 선 → 삼각형", () => {
-    const L = layoutDatumSymbol(12);
-    expect(L.line.y1).toBe(L.box.top + L.box.height);
-    expect(L.triangle.top).toBe(L.line.y2);
-    expect(L.height).toBe(L.triangle.top + L.triangle.height);
   });
 });
 

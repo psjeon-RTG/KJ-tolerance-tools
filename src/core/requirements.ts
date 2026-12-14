@@ -8,7 +8,12 @@ export const FEATURE_REQUIREMENTS = {
   tags: "1.3",
   /** 그룹화(addGroup), 표(addTable) */
   groupAndTable: "1.8",
+  /** 도형 회전(Shape.rotation) — 데이텀 기호 좌우·대각선 방향 */
+  rotation: "1.10",
 } as const;
+
+/** 없어도 기본 기능은 되는 항목(지원 안 하면 일부 옵션만 잠김) */
+export const OPTIONAL_FEATURES: Feature[] = ["rotation"];
 
 export type Feature = keyof typeof FEATURE_REQUIREMENTS;
 
@@ -28,5 +33,5 @@ export function checkFeatures(isSupported: (version: string) => boolean): Featur
 
 /** 1단계 전체 기능을 쓰려면 모든 기능이 지원되어야 한다. */
 export function allSupported(statuses: FeatureStatus[]): boolean {
-  return statuses.every((s) => s.supported);
+  return statuses.every((s) => s.supported || OPTIONAL_FEATURES.includes(s.feature));
 }
