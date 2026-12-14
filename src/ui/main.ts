@@ -2,6 +2,8 @@ import "./style.css";
 import { allSupported, checkFeatures, type Feature } from "../core/requirements";
 import { themeVars } from "../core/theme";
 import { initFcfPanel } from "./fcfPanel";
+import { initDatumPanel } from "./datumPanel";
+import { initSymbolPanel } from "./symbolPanel";
 
 const FEATURE_LABEL: Record<Feature, string> = {
   shapes: "도형 삽입",
@@ -81,11 +83,15 @@ Office.onReady((info) => {
   applyTheme();
   if (info.host !== Office.HostType.PowerPoint) {
     initFcfPanel(setStatus, false);
+    initDatumPanel(setStatus, false);
+    initSymbolPanel(setStatus, false);
     setStatus("PowerPoint 안에서 열어야 동작합니다.", "err");
     return;
   }
   const ok = renderEnvironment();
   initFcfPanel(setStatus, ok);
+  initDatumPanel(setStatus, ok);
+  initSymbolPanel(setStatus, ok);
   setStatus(
     ok ? "준비 완료." : "이 PowerPoint는 일부 기능을 지원하지 않습니다. [정보] 탭을 확인하세요.",
     ok ? "ok" : "err",

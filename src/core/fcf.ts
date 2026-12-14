@@ -20,17 +20,62 @@ export interface DatumRef {
   modifiers: string[];
 }
 
-export interface FcfData {
-  v: number;
-  std: Standard;
+/** 기입틀 한 줄(공차 칸 + 데이텀 칸) */
+export interface FcfRow {
   characteristic: string;
   diameter: boolean;
   tolerance: string;
   modifiers: string[];
-  /** 공차 칸 끝에 붙일 추가 글자(예: 돌출 높이 "10", 비대칭 값 "0.2") */
+  /** 공차 칸 끝에 붙일 추가 글자(예: 돌출 높이 "10") */
   extra: string;
   datums: DatumRef[];
 }
+
+/**
+ * single: 1행
+ * composite: 복합 기입틀(기호 칸 하나가 2행을 차지, ASME 복합 위치도 등)
+ * twoSingle: 단일 기입틀 2개를 위아래로 붙임(각 행 기호 별도)
+ */
+export type FcfStructure = "single" | "composite" | "twoSingle";
+
+export type SizeTolType = "none" | "sym" | "dev";
+
+/** 기입틀 위 크기 치수. 예: Ø10±0.1, Ø10 +0.1/-0.05 */
+export interface SizeDim {
+  enabled: boolean;
+  /** "", "Ø", "R", "SØ", "SR", "CR" */
+  prefix: string;
+  nominal: string;
+  tolType: SizeTolType;
+  /** 대칭 공차값(±) */
+  tol: string;
+  upper: string;
+  lower: string;
+}
+
+export interface Notes {
+  /** 앞 주석. 예: 2X */
+  front: string;
+  /** 뒤 주석. 예: THRU */
+  back: string;
+  /** 기입틀 오른쪽 */
+  right: string;
+  /** 기입틀 아래. 예: SEP REQT */
+  bottom: string;
+}
+
+export interface FcfData extends FcfRow {
+  v: number;
+  std: Standard;
+  structure: FcfStructure;
+  row2: FcfRow;
+  size: SizeDim;
+  notes: Notes;
+}
+
+export const SIZE_PREFIXES = ["", "Ø", "R", "SØ", "SR", "CR"];
+
+const emptyDatums = (): DatumRef[] => [0, 1, 2].map(() => ({ ref: "", modifiers: [] }));
 
 export function defaultFcf(std: Standard = "ASME"): FcfData {
   return {
@@ -46,6 +91,17 @@ export function defaultFcf(std: Standard = "ASME"): FcfData {
       { ref: "B", modifiers: [] },
       { ref: "C", modifiers: [] },
     ],
+    structure: "single",
+    row2: {
+      characteristic: "position",
+      diameter: true,
+      tolerance: "0.05",
+      modifiers: ["M"],
+      extra: "",
+      datums: [{ ref: "A", modifiers: [] }, { ref: "", modifiers: [] }, { ref: "", modifiers: [] }],
+    },
+    size: { enabled: false, prefix: "Ø", nominal: "10", tolType: "sym", tol: "0.1", upper: "0.1", lower: "0" },
+    notes: { front: "", back: "", right: "", bottom: "" },
   };
 }
 
@@ -55,8 +111,13 @@ export interface Run {
   scale: number;
 }
 
+export type CellRole =
+  | "sym" | "tol" | "d1" | "d2" | "d3"
+  | "sym2" | "tol2" | "e1" | "e2" | "e3"
+  | "top" | "right" | "bottom";
+
 export interface Cell {
-  role: "sym" | "tol" | "d1" | "d2" | "d3";
+  role: CellRole;
   runs: Run[];
 }
 
@@ -67,7 +128,7 @@ export interface GlyphScale {
   circled: number;
 }
 
-export const DEFAULT_SCALE: GlyphScale = { symbol: 1.4, circled: 1.25 };
+export const DEFAULT_SCALE: GlyphScale = { symbol: 1.4, circled: 1.5 };
 
 const byId = (list: Modifier[], id: string) => list.find((m) => m.id === id);
 
@@ -82,26 +143,6 @@ function modifierRuns(list: Modifier[], ids: string[], scale: GlyphScale): Run[]
   return runs;
 }
 
-/** 기입틀 칸 목록 생성. 빈 데이텀은 칸을 만들지 않는다. */
-export function cellsOf(d: FcfData, scale: GlyphScale = DEFAULT_SCALE): Cell[] {
-  const ch = findCharacteristic(d.characteristic);
-  const cells: Cell[] = [{ role: "sym", runs: [{ text: ch?.glyph ?? "?", scale: scale.symbol }] }];
-
-  const tol: Run[] = [];
-  if (d.diameter) tol.push({ text: "Ø", scale: 1 });
-  tol.push({ text: d.tolerance.trim(), scale: 1 });
-  tol.push(...modifierRuns(TOLERANCE_MODIFIERS, d.modifiers, scale));
-  if (d.extra.trim()) tol.push({ text: " " + d.extra.trim(), scale: 1 });
-  cells.push({ role: "tol", runs: mergeRuns(tol) });
-
-  d.datums.slice(0, 3).forEach((dt, i) => {
-    if (!dt.ref.trim()) return;
-    const runs: Run[] = [{ text: dt.ref.trim(), scale: 1 }, ...modifierRuns(DATUM_MODIFIERS, dt.modifiers, scale)];
-    cells.push({ role: (["d1", "d2", "d3"] as const)[i], runs: mergeRuns(runs) });
-  });
-  return cells;
-}
-
 function mergeRuns(runs: Run[]): Run[] {
   const out: Run[] = [];
   for (const r of runs) {
@@ -113,10 +154,75 @@ function mergeRuns(runs: Run[]): Run[] {
   return out;
 }
 
+const ROW_ROLES = {
+  1: { sym: "sym", tol: "tol", d: ["d1", "d2", "d3"] },
+  2: { sym: "sym2", tol: "tol2", d: ["e1", "e2", "e3"] },
+} as const;
+
+/** 한 행의 칸 목록. withSym=false 면 기호 칸 생략(복합 기입틀 2행). */
+export function rowCells(row: FcfRow, n: 1 | 2, scale: GlyphScale, withSym = true): Cell[] {
+  const roles = ROW_ROLES[n];
+  const cells: Cell[] = [];
+  if (withSym) {
+    const ch = findCharacteristic(row.characteristic);
+    cells.push({ role: roles.sym, runs: [{ text: ch?.glyph ?? "?", scale: scale.symbol }] });
+  }
+  const tol: Run[] = [];
+  if (row.diameter) tol.push({ text: "Ø", scale: 1 });
+  tol.push({ text: row.tolerance.trim(), scale: 1 });
+  tol.push(...modifierRuns(TOLERANCE_MODIFIERS, row.modifiers, scale));
+  if (row.extra.trim()) tol.push({ text: " " + row.extra.trim(), scale: 1 });
+  cells.push({ role: roles.tol, runs: mergeRuns(tol) });
+  row.datums.slice(0, 3).forEach((dt, i) => {
+    if (!dt.ref.trim()) return;
+    const runs: Run[] = [{ text: dt.ref.trim(), scale: 1 }, ...modifierRuns(DATUM_MODIFIERS, dt.modifiers, scale)];
+    cells.push({ role: roles.d[i], runs: mergeRuns(runs) });
+  });
+  return cells;
+}
+
+/** 1행 칸 목록(하위 호환) */
+export function cellsOf(d: FcfRow, scale: GlyphScale = DEFAULT_SCALE): Cell[] {
+  return rowCells(d, 1, scale, true);
+}
+
 export const cellText = (c: Cell) => c.runs.map((r) => r.text).join("");
 
+/** 크기 치수 글자. 예: "Ø10±0.1", "Ø10 +0.1/-0.05" */
+export function sizeText(s: SizeDim): string {
+  if (!s.enabled || !s.nominal.trim()) return "";
+  const base = s.prefix + s.nominal.trim();
+  if (s.tolType === "sym" && s.tol.trim()) return `${base}±${s.tol.trim()}`;
+  if (s.tolType === "dev") return `${base} ${signed(s.upper, "+")}/${signed(s.lower, "-")}`;
+  return base;
+}
+
+function signed(v: string, defaultSign: "+" | "-"): string {
+  const t = v.trim() || "0";
+  if (/^[+-]/.test(t)) return t;
+  if (Number(t) === 0) return "0";
+  return defaultSign + t;
+}
+
+/** 기입틀 위 한 줄: 앞 주석 + 크기 치수 + 뒤 주석 */
+export function topText(d: FcfData): string {
+  return [d.notes.front.trim(), sizeText(d.size), d.notes.back.trim()].filter(Boolean).join(" ");
+}
+
+/** 기입틀 전체의 칸·글자 상자 목록 */
+export function allCells(d: FcfData, scale: GlyphScale = DEFAULT_SCALE): Cell[] {
+  const cells: Cell[] = [];
+  const top = topText(d);
+  if (top) cells.push({ role: "top", runs: [{ text: top, scale: 1 }] });
+  cells.push(...rowCells(d, 1, scale, true));
+  if (d.structure !== "single") cells.push(...rowCells(d.row2, 2, scale, d.structure === "twoSingle"));
+  if (d.notes.right.trim()) cells.push({ role: "right", runs: [{ text: d.notes.right.trim(), scale: 1 }] });
+  if (d.notes.bottom.trim()) cells.push({ role: "bottom", runs: [{ text: d.notes.bottom.trim(), scale: 1 }] });
+  return cells;
+}
+
 /** 한 줄 표기(미리보기·로그용). 예: "⌖|Ø0.1Ⓜ|A|B|C" */
-export function toLine(d: FcfData): string {
+export function toLine(d: FcfRow): string {
   return cellsOf(d).map(cellText).join("|");
 }
 
@@ -125,7 +231,6 @@ export function toLine(d: FcfData): string {
 function consumeModifiers(text: string, list: Modifier[]): { ids: string[]; rest: string } {
   const ids: string[] = [];
   let rest = text;
-  // 긴 표기 먼저(예: "ST" 가 "S" 보다 먼저)
   const sorted = [...list].sort((a, b) => b.glyph.length - a.glyph.length);
   for (;;) {
     rest = rest.replace(/^\s+/, "");
@@ -172,71 +277,149 @@ export function parseDatum(text: string, std: Standard): DatumRef | null {
   return { ref: m[1].replace(/\s+/g, ""), modifiers: ids };
 }
 
+const NUM = String.raw`\d+(?:[.,]\d+)?`;
+
+/** 기입틀 위 한 줄 해석 → 앞 주석·크기 치수·뒤 주석 */
+export function parseTopLine(text: string, saved: SizeDim): { front: string; back: string; size: SizeDim } {
+  let t = text.trim();
+  const fm = /^(\d+\s*[X×x])(?:\s+|$)/.exec(t);
+  const front = fm ? fm[1].replace(/\s+/g, "").replace(/[×x]/, "X") : "";
+  if (fm) t = t.slice(fm[0].length);
+
+  const re = new RegExp(
+    String.raw`^(SØ|SR|CR|Ø|⌀|R)?\s*(${NUM})(?:\s*±\s*(${NUM})|\s*\+\s*(${NUM})\s*/\s*([+-]?\s*${NUM}))?(?:\s+|$)`,
+  );
+  const sm = re.exec(t);
+  if (!sm) return { front, back: t, size: { ...saved, enabled: false } };
+  const n = (s: string) => s.replace(",", ".").replace(/\s+/g, "");
+  const size: SizeDim = { ...saved, enabled: true, prefix: (sm[1] ?? "").replace("⌀", "Ø"), nominal: n(sm[2]) };
+  if (sm[3]) Object.assign(size, { tolType: "sym", tol: n(sm[3]) });
+  else if (sm[4]) Object.assign(size, { tolType: "dev", upper: n(sm[4]), lower: n(sm[5]).replace(/^-/, "") });
+  else size.tolType = "none";
+  return { front, back: t.slice(sm[0].length).trim(), size };
+}
+
 export interface MergeResult {
   data: FcfData;
   /** 슬라이드 글자를 해석하지 못해 저장값을 쓴 칸 */
   fallbackRoles: string[];
 }
 
+function mergeRow(row: FcfRow, std: Standard, texts: Partial<Record<CellRole, string>>, n: 1 | 2, fallback: string[], hasSym: boolean) {
+  const roles = ROW_ROLES[n];
+  if (hasSym && texts[roles.sym] !== undefined) {
+    const ch = characteristicByGlyph(texts[roles.sym]!);
+    if (ch && ch.standards.includes(std)) row.characteristic = ch.key;
+    else fallback.push(roles.sym);
+  }
+  const tt = texts[roles.tol];
+  if (tt !== undefined) {
+    const p = parseTolerance(tt, std);
+    if (p) Object.assign(row, p);
+    else fallback.push(roles.tol);
+  }
+  roles.d.forEach((role, i) => {
+    const txt = texts[role];
+    if (txt === undefined || txt.trim() === "") {
+      row.datums[i] = { ref: "", modifiers: [] };
+      return;
+    }
+    const p = parseDatum(txt, std);
+    if (p) row.datums[i] = p;
+    else fallback.push(role);
+  });
+}
+
 /**
  * 저장된 데이터와 슬라이드 글자를 합친다. 규칙: 슬라이드 글자 우선,
  * 해석이 안 되는 칸만 저장값을 쓰고 fallbackRoles 에 기록한다.
  */
-export function mergeSlideText(saved: FcfData, texts: Partial<Record<Cell["role"], string>>): MergeResult {
+export function mergeSlideText(saved: FcfData, texts: Partial<Record<CellRole, string>>): MergeResult {
   const data: FcfData = structuredClone(saved);
   const fallbackRoles: string[] = [];
+  while (data.datums.length < 3) data.datums.push({ ref: "", modifiers: [] });
+  while (data.row2.datums.length < 3) data.row2.datums.push({ ref: "", modifiers: [] });
 
-  if (texts.sym !== undefined) {
-    const ch = characteristicByGlyph(texts.sym);
-    if (ch && ch.standards.includes(saved.std)) data.characteristic = ch.key;
-    else fallbackRoles.push("sym");
+  mergeRow(data, saved.std, texts, 1, fallbackRoles, true);
+  if (saved.structure !== "single") {
+    mergeRow(data.row2, saved.std, texts, 2, fallbackRoles, saved.structure === "twoSingle");
+    if (saved.structure === "composite") data.row2.characteristic = data.characteristic;
   }
-  if (texts.tol !== undefined) {
-    const p = parseTolerance(texts.tol, saved.std);
-    if (p) Object.assign(data, p);
-    else fallbackRoles.push("tol");
+
+  if (texts.top !== undefined) {
+    const p = parseTopLine(texts.top, saved.size);
+    data.notes.front = p.front;
+    data.notes.back = p.back;
+    data.size = p.size;
+  } else {
+    data.notes.front = "";
+    data.notes.back = "";
+    data.size = { ...data.size, enabled: false };
   }
-  (["d1", "d2", "d3"] as const).forEach((role, i) => {
-    const txt = texts[role];
-    if (txt === undefined) {
-      // 칸이 없으면(사용자가 지웠거나 원래 없음) 빈 데이텀
-      if (data.datums[i]) data.datums[i] = { ref: "", modifiers: [] };
-      return;
-    }
-    const p = parseDatum(txt, saved.std);
-    if (p) data.datums[i] = p;
-    else if (txt.trim() === "") data.datums[i] = { ref: "", modifiers: [] };
-    else fallbackRoles.push(role);
-  });
+  data.notes.right = (texts.right ?? "").trim();
+  data.notes.bottom = (texts.bottom ?? "").trim();
   return { data, fallbackRoles };
 }
 
 // ───────────── 입력 검사(경고만, 삽입은 막지 않음) ─────────────
 
-export function validate(d: FcfData): string[] {
+function validateRow(row: FcfRow, std: Standard, label: string, checkChar: boolean): string[] {
   const w: string[] = [];
-  const ch = findCharacteristic(d.characteristic);
-  if (!ch) return ["기하특성을 선택하세요."];
-  if (!ch.standards.includes(d.std)) w.push(`${ch.name}은(는) ${d.std} 규격에 없는 기호입니다.`);
+  const ch = findCharacteristic(row.characteristic);
+  if (!ch) return [`${label}기하특성을 선택하세요.`];
+  if (checkChar && !ch.standards.includes(std)) w.push(`${label}${ch.name}은(는) ${std} 규격에 없는 기호입니다.`);
 
-  const v = Number(d.tolerance);
-  if (!d.tolerance.trim() || !Number.isFinite(v) || v <= 0) w.push("공차값은 0보다 큰 숫자여야 합니다.");
-  if (d.diameter && !ch.diameterAllowed) w.push(`${ch.name}에는 보통 Ø를 붙이지 않습니다.`);
+  const v = Number(row.tolerance);
+  if (!row.tolerance.trim() || !Number.isFinite(v) || v <= 0) w.push(`${label}공차값은 0보다 큰 숫자여야 합니다.`);
+  if (row.diameter && !ch.diameterAllowed) w.push(`${label}${ch.name}에는 보통 Ø를 붙이지 않습니다.`);
 
-  const refs = d.datums.map((x) => x.ref.trim()).filter(Boolean);
-  if (ch.datum === "none" && refs.length) w.push(`${ch.name}은(는) 형상공차라 데이텀을 참조하지 않습니다.`);
-  if (ch.datum === "required" && !refs.length) w.push(`${ch.name}에는 데이텀 참조가 필요합니다.`);
-  if (new Set(refs).size !== refs.length) w.push("같은 데이텀이 두 번 이상 들어 있습니다.");
-  const firstEmpty = d.datums.findIndex((x) => !x.ref.trim());
-  if (firstEmpty >= 0 && d.datums.slice(firstEmpty).some((x) => x.ref.trim()))
-    w.push("데이텀은 1차부터 빈칸 없이 채우세요.");
+  const refs = row.datums.map((x) => x.ref.trim()).filter(Boolean);
+  if (ch.datum === "none" && refs.length) w.push(`${label}${ch.name}은(는) 형상공차라 데이텀을 참조하지 않습니다.`);
+  if (ch.datum === "required" && !refs.length) w.push(`${label}${ch.name}에는 데이텀 참조가 필요합니다.`);
+  if (new Set(refs).size !== refs.length) w.push(`${label}같은 데이텀이 두 번 이상 들어 있습니다.`);
+  const firstEmpty = row.datums.findIndex((x) => !x.ref.trim());
+  if (firstEmpty >= 0 && row.datums.slice(firstEmpty).some((x) => x.ref.trim()))
+    w.push(`${label}데이텀은 1차부터 빈칸 없이 채우세요.`);
 
-  for (const id of d.modifiers) {
+  for (const id of row.modifiers) {
     const m = TOLERANCE_MODIFIERS.find((x) => x.id === id);
-    if (m && !m.standards.includes(d.std)) w.push(`${m.glyph}(${m.name})는 ${d.std} 규격 기호가 아닙니다.`);
+    if (m && !m.standards.includes(std)) w.push(`${label}${m.glyph}(${m.name})는 ${std} 규격 기호가 아닙니다.`);
   }
-  if (d.modifiers.includes("M") && d.modifiers.includes("L")) w.push("Ⓜ와 Ⓛ는 함께 쓸 수 없습니다.");
-  if (d.modifiers.includes("P") && !d.extra.trim()) w.push("Ⓟ(돌출 공차역) 뒤에 돌출 높이를 입력하세요.");
+  if (row.modifiers.includes("M") && row.modifiers.includes("L")) w.push(`${label}Ⓜ와 Ⓛ는 함께 쓸 수 없습니다.`);
+  if (row.modifiers.includes("P") && !row.extra.trim()) w.push(`${label}Ⓟ(돌출 공차역) 뒤에 돌출 높이를 입력하세요.`);
+  return w;
+}
+
+export function validate(d: FcfData): string[] {
+  const two = d.structure !== "single";
+  const w = validateRow(d, d.std, two ? "1행: " : "", true);
+  if (two) {
+    const row2 = d.structure === "composite" ? { ...d.row2, characteristic: d.characteristic } : d.row2;
+    w.push(...validateRow(row2, d.std, "2행: ", d.structure === "twoSingle"));
+  }
+  if (d.structure === "composite") {
+    const ch = findCharacteristic(d.characteristic);
+    if (ch && !["position", "profileSurface", "profileLine"].includes(ch.key))
+      w.push("복합 기입틀은 위치도·윤곽도에 씁니다.");
+    // ASME Y14.5: 복합 기입틀 아래 행 데이텀은 윗행 데이텀을 같은 순서로 반복(일부 생략 가능)
+    const up = d.datums.map((x) => x.ref.trim()).filter(Boolean);
+    const low = d.row2.datums.map((x) => x.ref.trim()).filter(Boolean);
+    if (low.some((r, i) => up[i] !== r)) w.push("2행 데이텀은 1행 데이텀을 같은 순서로 반복해야 합니다(일부 생략 가능).");
+    const t1 = Number(d.tolerance);
+    const t2 = Number(d.row2.tolerance);
+    if (Number.isFinite(t1) && Number.isFinite(t2) && t2 >= t1) w.push("복합 기입틀 2행 공차는 1행보다 작아야 합니다.");
+  }
+  if (d.size.enabled) {
+    if (!Number.isFinite(Number(d.size.nominal)) || !d.size.nominal.trim()) w.push("크기 치수 기준값을 숫자로 입력하세요.");
+    if (d.size.tolType === "sym" && !(Number(d.size.tol) > 0)) w.push("크기 공차(±)는 0보다 커야 합니다.");
+    if (d.size.tolType === "dev") {
+      const up = Number(signed(d.size.upper, "+"));
+      const lo = Number(signed(d.size.lower, "-"));
+      if (!(up > lo)) w.push("크기 공차의 위 치수 허용차가 아래 치수 허용차보다 커야 합니다.");
+    }
+  }
+  if (d.notes.front.trim() && !/^\d+\s*[X×]$/i.test(d.notes.front.trim()))
+    w.push("앞 주석은 보통 2X 처럼 개수를 씁니다.");
   return w;
 }
 
@@ -248,15 +431,24 @@ export function serialize(d: FcfData): string {
   return JSON.stringify(d);
 }
 
+/** 저장값 읽기. M1(0.3)에서 저장한 값처럼 새 항목이 없으면 기본값으로 채운다. */
 export function deserialize(s: string): FcfData | null {
   try {
     const o = JSON.parse(s);
     if (!o || typeof o !== "object" || o.v !== FCF_SCHEMA_VERSION) return null;
     if (typeof o.characteristic !== "string" || !Array.isArray(o.datums)) return null;
-    return { ...defaultFcf(o.std === "ISO" ? "ISO" : "ASME"), ...o };
+    const base = defaultFcf(o.std === "ISO" ? "ISO" : "ASME");
+    return {
+      ...base,
+      ...o,
+      row2: { ...base.row2, ...(o.row2 ?? {}) },
+      size: { ...base.size, ...(o.size ?? {}) },
+      notes: { ...base.notes, ...(o.notes ?? {}) },
+      structure: o.structure ?? "single",
+    };
   } catch {
     return null;
   }
 }
 
-export { isCircledGlyph };
+export { emptyDatums, isCircledGlyph };
