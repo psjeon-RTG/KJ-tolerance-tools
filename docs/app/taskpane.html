@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=Edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>광진 공차 도구</title>
+  <!-- Office.js 는 Microsoft CDN에서 받아야 한다(번들에 넣지 않음). -->
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <script type="module" crossorigin src="./assets/taskpane-B-hsNrNS.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/taskpane-JZKiXY1e.css">
+</head>
+<body>
+  <header>
+    <h1>광진 공차 도구</h1>
+    <span id="version" class="muted"></span>
+  </header>
+
+  <div id="status" class="status" role="status">Office 연결 대기 중…</div>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="fcf" aria-selected="true">기입틀</button>
+    <button role="tab" data-tab="datum">데이텀</button>
+    <button role="tab" data-tab="symbol">특수기호</button>
+    <button role="tab" data-tab="info">정보</button>
+  </nav>
+
+  <main>
+    <section id="tab-fcf" role="tabpanel">
+      <label class="field">규격
+        <select id="standard">
+          <option value="ASME">ASME Y14.5-2018</option>
+          <option value="ISO">ISO GPS (ISO 1101)</option>
+        </select>
+      </label>
+      <p class="placeholder">기하공차 기입틀 작성·재편집은 다음 단계(M1)에서 추가됩니다.</p>
+    </section>
+
+    <section id="tab-datum" role="tabpanel" hidden>
+      <p class="placeholder">데이텀 피처 기호는 M2에서 추가됩니다.</p>
+    </section>
+
+    <section id="tab-symbol" role="tabpanel" hidden>
+      <p class="placeholder">특수기호 삽입은 M2에서 추가됩니다.</p>
+    </section>
+
+    <section id="tab-info" role="tabpanel" hidden>
+      <h2>지원 기능 확인</h2>
+      <table id="features" class="grid">
+        <thead><tr><th>기능</th><th>필요 API</th><th>지원</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <h2>환경 정보</h2>
+      <pre id="env">-</pre>
+    </section>
+  </main>
+
+</body>
+</html>
