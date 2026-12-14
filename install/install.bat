@@ -20,12 +20,13 @@ if not exist "%DIR%" mkdir "%DIR%"
 if exist "%DIR%\kj-fcf.xml" del /F /Q "%DIR%\kj-fcf.xml"
 copy /Y "%~dp0kj-fcf.xml" "%DIR%\kj-fcf.xml" >nul
 rem 2) 폴더 공유(처음 한 번, 읽기 전용)
-net share %SH% >nul 2>&1
+rem    공유가 있는지는 공유 주소에 실제로 접근되는지로 확인(net share 조회는 관리자 권한 필요)
+dir "%UNC%" >nul 2>&1
 if errorlevel 1 (
   echo 폴더 공유를 만듭니다. 확인 창이 뜨면 [예]를 눌러 주세요.
   powershell -NoProfile -Command "Start-Process cmd -Verb RunAs -Wait -ArgumentList '/c net share %SH%=%DIR%'"
 )
-net share %SH% >nul 2>&1
+dir "%UNC%" >nul 2>&1
 if errorlevel 1 (
   echo.
   echo [안내] 자동 공유에 실패했습니다. 아래처럼 직접 공유한 뒤 install.bat를 다시 실행하세요.
