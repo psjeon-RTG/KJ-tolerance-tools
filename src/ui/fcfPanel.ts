@@ -18,7 +18,7 @@ import {
 } from "../core/symbols";
 import { DEFAULT_STYLE, insertFcf, loadSelected, replaceFcf } from "../ppt/fcfShapes";
 import { $, el, option, renderWarnings, run, shared, type SetStatus } from "./shared";
-import { showLoadedDatum } from "./datumPanel";
+import { showLoadedDatum, showLoadedTarget } from "./datumPanel";
 
 let data: FcfData = defaultFcf("ASME");
 let loadedGroupId: string | null = null;
@@ -253,7 +253,11 @@ export function initFcfPanel(setStatus: SetStatus, officeReady: boolean) {
       if (!r) throw new Error("광진 도구로 만든 기입틀이나 데이텀 기호를 선택한 뒤 누르세요.");
       if (r.kind === "datum") {
         showLoadedDatum(r.groupId, r.data);
-        return "데이텀 기호를 불러왔습니다([데이텀] 탭).";
+        return "데이텀 형체 기호를 불러왔습니다([데이텀] 탭).";
+      }
+      if (r.kind === "target") {
+        showLoadedTarget(r.groupId, r.data);
+        return "데이텀 타겟 기호를 불러왔습니다([데이텀] 탭).";
       }
       data = r.data;
       writeForm();

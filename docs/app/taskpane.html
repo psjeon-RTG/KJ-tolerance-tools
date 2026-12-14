@@ -7,8 +7,8 @@
   <title>광진 GD&amp;T 기입틀</title>
   <!-- Office.js 는 Microsoft CDN에서 받아야 한다(번들에 넣지 않음). -->
   <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
-  <script type="module" crossorigin src="./assets/taskpane-DPMMKCtc.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/taskpane-Bh4pmSGQ.css">
+  <script type="module" crossorigin src="./assets/taskpane-A2D6u95H.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/taskpane-BPVH2sgE.css">
 </head>
 <body>
   <header>
@@ -102,11 +102,46 @@
 
     <section id="tab-datum" role="tabpanel" hidden>
       <div class="row">
-        <label class="field">데이텀 문자 <input id="datum-letter" maxlength="2" value="A" /></label>
-        <label class="chk"><input type="checkbox" id="datum-filled" checked /> 삼각형 채움</label>
+        <label class="field">종류
+          <select id="dt-kind">
+            <option value="feature">데이텀 형체 기호</option>
+            <option value="target">데이텀 타겟 기호</option>
+          </select>
+        </label>
       </div>
-      <p class="muted">규격은 [기입틀] 탭의 규격을 따릅니다. 기호는 아래쪽(삼각형이 대상 면)으로 삽입되며, 회전은 PowerPoint에서 그룹을 돌려 맞추세요.</p>
-      <div class="field">미리보기 <div id="datum-preview" class="preview"></div></div>
+      <div id="dt-feature">
+        <div class="row">
+          <label class="field">데이텀 문자 <input id="df-letter" maxlength="2" /></label>
+          <label class="field">연결선 길이(pt) <input id="df-leader" type="number" min="0" max="300" step="1" /></label>
+          <label class="chk"><input type="checkbox" id="df-filled" /> 채움</label>
+        </div>
+      </div>
+      <div id="dt-target" hidden>
+        <div class="row">
+          <label class="field narrow">영역<select id="tg-prefix"><option value="Ø">Ø</option><option value="□">□</option><option value="">없음</option></select></label>
+          <label class="field">타겟 영역 크기 <input id="tg-size" inputmode="decimal" placeholder="점·선 타겟은 비움" /></label>
+          <label class="field">타겟 문자 <input id="tg-label" maxlength="4" /></label>
+        </div>
+        <div class="row">
+          <label class="field">연결선 길이(pt) <input id="tg-leader" type="number" min="0" max="300" step="1" /></label>
+          <label class="field">선 종류 <select id="tg-dashed"><option value="0">실선</option><option value="1">점선(뒷면 타겟)</option></select></label>
+          <label class="field">끝단 <select id="tg-end"><option value="none">없음</option><option value="dot">점</option><option value="arrow">화살표</option></select></label>
+        </div>
+      </div>
+      <div class="field"><span id="dt-dir-label">방향</span>
+        <div class="dirpad">
+          <label><input type="radio" name="dt-dir" value="UL" />왼쪽 위</label>
+          <label><input type="radio" name="dt-dir" value="U" />위</label>
+          <label><input type="radio" name="dt-dir" value="UR" />오른쪽 위</label>
+          <label><input type="radio" name="dt-dir" value="L" />왼쪽</label>
+          <div id="datum-preview" class="dirpreview"></div>
+          <label><input type="radio" name="dt-dir" value="R" />오른쪽</label>
+          <label><input type="radio" name="dt-dir" value="DL" />왼쪽 아래</label>
+          <label><input type="radio" name="dt-dir" value="D" />아래</label>
+          <label><input type="radio" name="dt-dir" value="DR" />오른쪽 아래</label>
+        </div>
+        <p class="muted">방향을 바꿔도 문자는 수평을 유지합니다. 규격은 [기입틀] 탭의 규격을 따릅니다.</p>
+      </div>
       <ul id="datum-warnings" class="warnings"></ul>
       <div id="datum-loaded" class="loaded" hidden></div>
       <div class="buttons">
@@ -120,7 +155,7 @@
 
     <section id="tab-symbol" role="tabpanel" hidden>
       <p class="muted">슬라이드 글자 안에 커서를 두고 누르면 그 위치에 들어갑니다. 커서가 없으면 새 글자 상자로 넣습니다.</p>
-      <div id="symbol-grid" class="symbol-grid"></div>
+      <div id="symbol-grid"></div>
     </section>
 
     <section id="tab-info" role="tabpanel" hidden>

@@ -3,8 +3,9 @@ import { insertSymbolText } from "../ppt/fcfShapes";
 import { $, el, run, shared, type SetStatus } from "./shared";
 
 export function initSymbolPanel(setStatus: SetStatus, officeReady: boolean) {
+  const groups = [...new Set(SPECIAL_SYMBOLS.map((s) => s.group))];
   $("symbol-grid").replaceChildren(
-    ...SPECIAL_SYMBOLS.map((s) => {
+    ...groups.flatMap((g) => [el("div", { className: "symbol-group", textContent: g }), el("div", { className: "symbol-grid" }, ...SPECIAL_SYMBOLS.filter((s) => s.group === g).map((s) => {
       const b = el("button", { title: s.name, disabled: !officeReady },
         el("span", { className: "g", textContent: s.glyph }),
         el("span", { className: "n", textContent: s.name }));
@@ -15,6 +16,6 @@ export function initSymbolPanel(setStatus: SetStatus, officeReady: boolean) {
         }),
       );
       return b;
-    }),
+    }))]),
   );
 }

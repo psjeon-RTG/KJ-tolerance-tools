@@ -1,62 +1,142 @@
-import { defaultDatumSymbol, validateDatumSymbol, type DatumSymbolData } from "../core/datumSymbol";
-import { layoutDatumSymbol } from "../core/layout";
-import { insertDatumSymbol, loadSelected, replaceDatumSymbol } from "../ppt/fcfShapes";
+import { DIRS, datumFeaturePrims, datumTargetPrims, needsRotation, type Dir, type TargetEnd } from "../core/annot";
+import {
+  defaultDatumSymbol,
+  defaultDatumTarget,
+  targetSizeText,
+  validateDatumSymbol,
+  validateDatumTarget,
+  type DatumSymbolData,
+  type DatumTargetData,
+} from "../core/datumSymbol";
+import {
+  insertDatumSymbol,
+  insertDatumTarget,
+  loadSelected,
+  replaceDatumSymbol,
+  replaceDatumTarget,
+  rotationSupported,
+} from "../ppt/fcfShapes";
+import { primsToSvg } from "./primSvg";
 import { $, renderWarnings, run, shared, type SetStatus } from "./shared";
 
-let data: DatumSymbolData = defaultDatumSymbol();
-let loadedGroupId: string | null = null;
+type Kind = "feature" | "target";
+let kind: Kind = "feature";
+let feature: DatumSymbolData = defaultDatumSymbol();
+let target: DatumTargetData = defaultDatumTarget();
+let loaded: { kind: Kind; groupId: string } | null = null;
+let canRotate = true;
+
+const dirInputs = () => Array.from(document.querySelectorAll<HTMLInputElement>('input[name="dt-dir"]'));
+const num = (id: string, fallback: number) => {
+  const v = Number($(id).value);
+  return Number.isFinite(v) ? v : fallback;
+};
 
 function read() {
-  data = { ...data, std: shared.std, letter: $("datum-letter").value.trim().toUpperCase(), filled: shared.std === "ASME" ? true : $("datum-filled").checked };
+  kind = $<HTMLSelectElement>("dt-kind").value as Kind;
+  const dir = (dirInputs().find((i) => i.checked)?.value ?? (kind === "feature" ? feature.dir : target.dir)) as Dir;
+  if (kind === "feature") {
+    feature = {
+      ...feature,
+      std: shared.std,
+      letter: $("df-letter").value.trim().toUpperCase(),
+      leader: num("df-leader", 14),
+      filled: shared.std === "ASME" ? true : $("df-filled").checked,
+      dir,
+    };
+  } else {
+    target = {
+      ...target,
+      std: shared.std,
+      sizePrefix: $<HTMLSelectElement>("tg-prefix").value,
+      size: $("tg-size").value.trim(),
+      label: $("tg-label").value.trim().toUpperCase(),
+      leader: num("tg-leader", 32),
+      dashed: $<HTMLSelectElement>("tg-dashed").value === "1",
+      end: $<HTMLSelectElement>("tg-end").value as TargetEnd,
+      dir,
+    };
+  }
   render();
 }
 
 function write() {
-  $("datum-letter").value = data.letter;
-  $("datum-filled").checked = data.filled;
+  $<HTMLSelectElement>("dt-kind").value = kind;
+  $("df-letter").value = feature.letter;
+  $("df-leader").value = String(feature.leader);
+  $("df-filled").checked = feature.filled;
+  $<HTMLSelectElement>("tg-prefix").value = target.sizePrefix;
+  $("tg-size").value = target.size;
+  $("tg-label").value = target.label;
+  $("tg-leader").value = String(target.leader);
+  $<HTMLSelectElement>("tg-dashed").value = target.dashed ? "1" : "0";
+  $<HTMLSelectElement>("tg-end").value = target.end;
+  const dir = kind === "feature" ? feature.dir : target.dir;
+  dirInputs().forEach((i) => (i.checked = i.value === dir));
   render();
 }
 
+const primsOf = (k: Kind, dir: Dir) =>
+  k === "feature"
+    ? datumFeaturePrims({ ...feature, dir }, 13)
+    : datumTargetPrims({ sizeText: targetSizeText(target), label: target.label, dir, leader: target.leader, dashed: target.dashed, end: target.end }, 13);
+
 function render() {
-  $("datum-filled").disabled = shared.std === "ASME";
-  if (shared.std === "ASME") $("datum-filled").checked = true;
-  const f = 13;
-  const L = layoutDatumSymbol(f);
-  const svgNS = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(svgNS, "svg");
-  svg.setAttribute("width", String(L.width + 2));
-  svg.setAttribute("height", String(L.height + 2));
-  svg.setAttribute("viewBox", `-1 -1 ${L.width + 2} ${L.height + 2}`);
-  const t = L.triangle;
-  svg.innerHTML =
-    `<rect x="${L.box.left}" y="${L.box.top}" width="${L.box.width}" height="${L.box.height}" fill="#fff" stroke="#000"/>` +
-    `<text x="${L.box.left + L.box.width / 2}" y="${L.box.top + L.box.height / 2}" font-size="${f}" text-anchor="middle" dominant-baseline="central" font-family="Segoe UI, sans-serif">${data.letter.replace(/[<&]/g, "")}</text>` +
-    `<line x1="${L.line.x}" y1="${L.line.y1}" x2="${L.line.x}" y2="${L.line.y2}" stroke="#000"/>` +
-    `<polygon points="${t.left + t.width / 2},${t.top} ${t.left},${t.top + t.height} ${t.left + t.width},${t.top + t.height}" fill="${data.filled ? "#000" : "#fff"}" stroke="#000"/>`;
-  $("datum-preview").replaceChildren(svg);
-  renderWarnings("datum-warnings", validateDatumSymbol({ ...data, std: shared.std }));
+  $("dt-feature").hidden = kind !== "feature";
+  $("dt-target").hidden = kind !== "target";
+  $("dt-dir-label").textContent = kind === "feature" ? "삼각형 위치" : "연결선 방향";
+  $("df-filled").disabled = shared.std === "ASME";
+  if (shared.std === "ASME") $("df-filled").checked = true;
+  // 회전 미지원 PC에서는 회전이 필요한 방향을 잠금
+  for (const i of dirInputs()) {
+    const off = !canRotate && primsOf(kind, i.value as Dir).some(needsRotation);
+    i.disabled = off;
+    i.parentElement!.classList.toggle("off", off);
+  }
+  const dir = kind === "feature" ? feature.dir : target.dir;
+  $("datum-preview").replaceChildren(primsToSvg(primsOf(kind, dir), 13));
+  const w = kind === "feature" ? validateDatumSymbol({ ...feature, std: shared.std }) : validateDatumTarget({ ...target, std: shared.std });
+  if (!canRotate && primsOf(kind, dir).some(needsRotation)) w.push("이 방향은 도형 회전(PowerPointApi 1.10)이 필요해 이 PC에서는 삽입할 수 없습니다.");
+  renderWarnings("datum-warnings", w);
 }
 
-function setLoaded(groupId: string | null) {
-  loadedGroupId = groupId;
-  $("datum-loaded").hidden = !groupId;
-  $("datum-loaded").textContent = groupId ? "불러온 데이텀 기호를 수정 중입니다." : "";
-  $<HTMLButtonElement>("datum-apply").hidden = !groupId;
+function setLoaded(l: typeof loaded) {
+  loaded = l;
+  $("datum-loaded").hidden = !l;
+  $("datum-loaded").textContent = l ? `불러온 ${l.kind === "feature" ? "데이텀 형체" : "데이텀 타겟"} 기호를 수정 중입니다.` : "";
+  $<HTMLButtonElement>("datum-apply").hidden = !l;
+  $<HTMLSelectElement>("dt-kind").disabled = !!l;
 }
 
-export function showLoadedDatum(groupId: string, d: DatumSymbolData) {
-  data = d;
-  write();
-  setLoaded(groupId);
+function openTab() {
   document.querySelector<HTMLButtonElement>('.tabs button[data-tab="datum"]')?.click();
 }
 
-export function initDatumPanel(setStatus: SetStatus, officeReady: boolean) {
+export function showLoadedDatum(groupId: string, d: DatumSymbolData) {
+  kind = "feature";
+  feature = d;
   write();
-  for (const id of ["datum-letter", "datum-filled"]) {
-    $(id).addEventListener("input", read);
-    $(id).addEventListener("change", read);
-  }
+  setLoaded({ kind, groupId });
+  openTab();
+}
+
+export function showLoadedTarget(groupId: string, d: DatumTargetData) {
+  kind = "target";
+  target = d;
+  write();
+  setLoaded({ kind, groupId });
+  openTab();
+}
+
+export function initDatumPanel(setStatus: SetStatus, officeReady: boolean) {
+  canRotate = officeReady ? rotationSupported() : true;
+  if (!DIRS.length) return;
+  write();
+  document.querySelectorAll<HTMLElement>("#tab-datum input, #tab-datum select").forEach((x) => {
+    x.addEventListener("input", read);
+    x.addEventListener("change", read);
+  });
+  $("dt-kind").addEventListener("change", write);
   // 규격이 바뀌었을 수 있으니 탭을 열 때 다시 그림
   document.querySelector('.tabs button[data-tab="datum"]')?.addEventListener("click", read);
   if (!officeReady) return;
@@ -65,23 +145,29 @@ export function initDatumPanel(setStatus: SetStatus, officeReady: boolean) {
   $("datum-insert").addEventListener("click", () =>
     run("#tab-datum", setStatus, async () => {
       read();
-      await insertDatumSymbol(data, shared.style);
-      return `데이텀 기호 ${data.letter}를 삽입했습니다.`;
+      if (kind === "feature") {
+        await insertDatumSymbol(feature, shared.style);
+        return `데이텀 형체 기호 ${feature.letter}를 삽입했습니다.`;
+      }
+      await insertDatumTarget(target, shared.style);
+      return `데이텀 타겟 ${target.label}을 삽입했습니다.`;
     }),
   );
   $("datum-load").addEventListener("click", () =>
     run("#tab-datum", setStatus, async () => {
       const r = await loadSelected();
-      if (!r || r.kind !== "datum") throw new Error("광진 도구로 만든 데이텀 기호를 선택한 뒤 누르세요.");
-      showLoadedDatum(r.groupId, r.data);
+      if (r?.kind === "datum") showLoadedDatum(r.groupId, r.data);
+      else if (r?.kind === "target") showLoadedTarget(r.groupId, r.data);
+      else throw new Error("광진 도구로 만든 데이텀 기호를 선택한 뒤 누르세요.");
       return "불러왔습니다. 고친 뒤 [선택한 기호에 적용]을 누르세요.";
     }),
   );
   $("datum-apply").addEventListener("click", () =>
     run("#tab-datum", setStatus, async () => {
-      if (!loadedGroupId) throw new Error("먼저 데이텀 기호를 불러오세요.");
+      if (!loaded) throw new Error("먼저 기호를 불러오세요.");
       read();
-      await replaceDatumSymbol(loadedGroupId, data, shared.style);
+      if (loaded.kind === "feature") await replaceDatumSymbol(loaded.groupId, feature, shared.style);
+      else await replaceDatumTarget(loaded.groupId, target, shared.style);
       setLoaded(null);
       return "같은 위치에 교체했습니다.";
     }),
