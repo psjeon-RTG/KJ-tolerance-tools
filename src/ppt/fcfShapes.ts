@@ -25,7 +25,7 @@ import {
   type DatumSymbolData,
   type DatumTargetData,
 } from "../core/datumSymbol";
-import { LINE_W, datumFeaturePrims, datumTargetPrims, needsRotation, normalize, rotationFor, type Prim } from "../core/annot";
+import { LINE_W, datumFeaturePrims, datumTargetPrims, lineBars, needsRotation, normalize, rotationFor, type Prim } from "../core/annot";
 import { layoutFcf, placeNew, type Item, type Rect } from "../core/layout";
 
 export const GROUP_NAME = "KJ_FCF";
@@ -192,26 +192,17 @@ function drawPrims(slide: PowerPoint.Slide, prims: Prim[], at: { left: number; t
         break;
       }
       case "line": {
-        const x0 = Math.min(p.x1, p.x2), y0 = Math.min(p.y1, p.y2);
-        const w = Math.abs(p.x2 - p.x1), h = Math.abs(p.y2 - p.y1);
-        if ((w === 0 || h === 0) && !p.dashed) {
-          // 수평·수직 실선
-          out.push(w === 0 ? solidBar(slide, X(p.x1 - LINE_W / 2), Y(y0), LINE_W, h, p.name) : solidBar(slide, X(x0), Y(p.y1 - LINE_W / 2), w, LINE_W, p.name));
-          break;
-        }
-        let s: PowerPoint.Shape;
-        if (needsRotation(p)) {
-          // 오른쪽 위↔왼쪽 아래 대각선: 왼쪽 위→오른쪽 아래 선을 폭·높이 바꿔 그린 뒤 90° 회전
-          const cx = (p.x1 + p.x2) / 2, cy = (p.y1 + p.y2) / 2;
-          s = slide.shapes.addLine(PowerPoint.ConnectorType.straight, { left: X(cx - h / 2), top: Y(cy - w / 2), width: Math.max(h, 0.01), height: Math.max(w, 0.01) });
-          s.rotation = 90;
-        } else {
-          s = slide.shapes.addLine(PowerPoint.ConnectorType.straight, { left: X(x0), top: Y(y0), width: Math.max(w, 0.01), height: Math.max(h, 0.01) });
-        }
-        s.name = p.name;
-        outline(s);
-        if (p.dashed) s.lineFormat.dashStyle = PowerPoint.ShapeLineDashStyle.dash;
-        out.push(s);
+        // 선 도형(addLine)은 쓰지 않는다: 사용자 PowerPoint의 기본 선 서식(화살표 등)이 붙을 수 있음
+        const bars = lineBars(p);
+        bars.forEach((b, k) => {
+          const name = bars.length > 1 ? `${p.name}:${k + 1}` : p.name;
+          const vertical = b.angle === 90 || b.angle === 270;
+          const s = vertical
+            ? solidBar(slide, X(b.cx - LINE_W / 2), Y(b.cy - b.len / 2), LINE_W, b.len, name)
+            : solidBar(slide, X(b.cx - b.len / 2), Y(b.cy - LINE_W / 2), b.len, LINE_W, name);
+          if (!vertical && b.angle % 180 !== 0) s.rotation = b.angle;
+          out.push(s);
+        });
         break;
       }
       case "triangle": {
@@ -255,7 +246,7 @@ async function drawGroup(
 
 const featurePrims = (d: DatumSymbolData, style: DrawStyle) => normalize(datumFeaturePrims(d, style.fontSize));
 const targetPrims = (d: DatumTargetData, style: DrawStyle) =>
-  normalize(datumTargetPrims({ sizeText: targetSizeText(d), label: d.label, dir: d.dir, leader: d.leader, dashed: d.dashed, end: d.end, head: d.head }, style.fontSize));
+  normalize(datumTargetPrims({ sizeText: targetSizeText(d), label: d.label, dir: d.dir, leader: d.leader, dashed: d.dashed, end: d.end }, style.fontSize));
 
 const drawDatum = (c: PowerPoint.RequestContext, s: PowerPoint.Slide, d: DatumSymbolData, style: DrawStyle, at: { left: number; top: number }) =>
   drawGroup(c, s, featurePrims(d, style).prims, at, style, DATUM_GROUP, [DATUM_TAG_KEY, serializeDatum(d)]);
