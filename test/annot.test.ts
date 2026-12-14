@@ -57,6 +57,18 @@ describe("데이텀 타겟 기호", () => {
     const arrow = get(datumTargetPrims({ ...g, dir: "D", end: "arrow" }, f), "triangle");
     expect(arrow.apex).toBe("D");
   });
+  it("머리·꼬리 화살표 동시", () => {
+    const ps = datumTargetPrims({ ...g, dir: "R", head: "arrow", end: "arrow" }, f);
+    const head = ps.find((p) => p.name === "KJ_DTGT:headArrow") as Extract<Prim, { type: "triangle" }>;
+    const tail = ps.find((p) => p.name === "KJ_DTGT:arrow") as Extract<Prim, { type: "triangle" }>;
+    const c = get(ps, "ellipse");
+    expect(head.apex).toBe("L");
+    expect(tail.apex).toBe("R");
+    // 머리 화살표 끝이 원 둘레에 닿음
+    expect(head.cx - head.h / 2).toBeCloseTo(c.x + c.w, 1);
+    expect(datumTargetPrims({ ...g, head: "dot" }, f).some((p) => p.name === "KJ_DTGT:headDot")).toBe(true);
+    expect(datumTargetPrims({ ...g, leader: 0, head: "arrow" }, f).some((p) => p.name === "KJ_DTGT:headArrow")).toBe(false);
+  });
   it("normalize: 모두 0 이상 좌표", () => {
     const { prims, width, height } = normalize(datumTargetPrims(g, f));
     expect(width).toBeGreaterThan(0);

@@ -54,6 +54,7 @@ function read() {
       leader: num("tg-leader", 32),
       dashed: $<HTMLSelectElement>("tg-dashed").value === "1",
       end: $<HTMLSelectElement>("tg-end").value as TargetEnd,
+      head: $<HTMLSelectElement>("tg-head").value as TargetEnd,
       dir,
     };
   }
@@ -71,6 +72,7 @@ function write() {
   $("tg-leader").value = String(target.leader);
   $<HTMLSelectElement>("tg-dashed").value = target.dashed ? "1" : "0";
   $<HTMLSelectElement>("tg-end").value = target.end;
+  $<HTMLSelectElement>("tg-head").value = target.head;
   const dir = kind === "feature" ? feature.dir : target.dir;
   dirInputs().forEach((i) => (i.checked = i.value === dir));
   render();
@@ -79,7 +81,7 @@ function write() {
 const primsOf = (k: Kind, dir: Dir) =>
   k === "feature"
     ? datumFeaturePrims({ ...feature, dir }, 13)
-    : datumTargetPrims({ sizeText: targetSizeText(target), label: target.label, dir, leader: target.leader, dashed: target.dashed, end: target.end }, 13);
+    : datumTargetPrims({ sizeText: targetSizeText(target), label: target.label, dir, leader: target.leader, dashed: target.dashed, end: target.end, head: target.head }, 13);
 
 function render() {
   $("dt-feature").hidden = kind !== "feature";

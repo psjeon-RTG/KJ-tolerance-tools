@@ -255,7 +255,7 @@ async function drawGroup(
 
 const featurePrims = (d: DatumSymbolData, style: DrawStyle) => normalize(datumFeaturePrims(d, style.fontSize));
 const targetPrims = (d: DatumTargetData, style: DrawStyle) =>
-  normalize(datumTargetPrims({ sizeText: targetSizeText(d), label: d.label, dir: d.dir, leader: d.leader, dashed: d.dashed, end: d.end }, style.fontSize));
+  normalize(datumTargetPrims({ sizeText: targetSizeText(d), label: d.label, dir: d.dir, leader: d.leader, dashed: d.dashed, end: d.end, head: d.head }, style.fontSize));
 
 const drawDatum = (c: PowerPoint.RequestContext, s: PowerPoint.Slide, d: DatumSymbolData, style: DrawStyle, at: { left: number; top: number }) =>
   drawGroup(c, s, featurePrims(d, style).prims, at, style, DATUM_GROUP, [DATUM_TAG_KEY, serializeDatum(d)]);
