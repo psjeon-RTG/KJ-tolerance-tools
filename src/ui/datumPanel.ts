@@ -158,7 +158,7 @@ export function initDatumPanel(setStatus: SetStatus, officeReady: boolean) {
       const r = await loadSelected();
       if (r?.kind === "datum") showLoadedDatum(r.groupId, r.data);
       else if (r?.kind === "target") showLoadedTarget(r.groupId, r.data);
-      else throw new Error("광진 도구로 만든 데이텀 기호를 선택한 뒤 누르세요.");
+      else throw new Error("Studio로 만든 데이텀 기호를 선택한 뒤 누르세요.");
       return "불러왔습니다. 고친 뒤 [선택한 기호에 적용]을 누르세요.";
     }),
   );

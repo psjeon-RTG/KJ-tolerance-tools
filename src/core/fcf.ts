@@ -400,14 +400,14 @@ export function validate(d: FcfData): string[] {
   if (d.structure === "composite") {
     const ch = findCharacteristic(d.characteristic);
     if (ch && !["position", "profileSurface", "profileLine"].includes(ch.key))
-      w.push("복합 기입틀은 위치도·윤곽도에 씁니다.");
+      w.push("복합 FCF는 위치도·윤곽도에 씁니다.");
     // ASME Y14.5: 복합 기입틀 아래 행 데이텀은 윗행 데이텀을 같은 순서로 반복(일부 생략 가능)
     const up = d.datums.map((x) => x.ref.trim()).filter(Boolean);
     const low = d.row2.datums.map((x) => x.ref.trim()).filter(Boolean);
     if (low.some((r, i) => up[i] !== r)) w.push("2행 데이텀은 1행 데이텀을 같은 순서로 반복해야 합니다(일부 생략 가능).");
     const t1 = Number(d.tolerance);
     const t2 = Number(d.row2.tolerance);
-    if (Number.isFinite(t1) && Number.isFinite(t2) && t2 >= t1) w.push("복합 기입틀 2행 공차는 1행보다 작아야 합니다.");
+    if (Number.isFinite(t1) && Number.isFinite(t2) && t2 >= t1) w.push("복합 FCF 2행 공차는 1행보다 작아야 합니다.");
   }
   if (d.size.enabled) {
     if (!Number.isFinite(Number(d.size.nominal)) || !d.size.nominal.trim()) w.push("크기 치수 기준값을 숫자로 입력하세요.");
