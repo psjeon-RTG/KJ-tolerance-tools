@@ -95,3 +95,10 @@ fieldset.rowform legend { padding: 0 4px; font-weight: 600; }
 .summary.err { border-left: 4px solid #c62828; }
 table.result th, table.result td { text-align: right; font-variant-numeric: tabular-nums; }
 table.result th:first-child { text-align: left; white-space: nowrap; }
+.tool { border: 1px solid var(--border); border-radius: 3px; padding: 6px 8px 8px; margin-bottom: 12px; }
+.tool h2 { margin-top: 2px; }
+.summary.good { border-left: 4px solid #2e7d32; font-weight: 600; }
+.summary.bad { border-left: 4px solid #c62828; font-weight: 600; }
+table.kv th { width: 45%; font-weight: 500; }
+table.kv td { font-variant-numeric: tabular-nums; }
+.field.narrow { flex: 0 0 34%; }

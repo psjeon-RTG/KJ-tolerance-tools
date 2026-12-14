@@ -17,6 +17,9 @@
   <nav class="tabs" role="tablist">
     <button role="tab" data-tab="one" aria-selected="true">끼워맞춤</button>
     <button role="tab" data-tab="batch">일괄 계산</button>
+    <button role="tab" data-tab="manual">수동 끼워맞춤</button>
+    <button role="tab" data-tab="material">재료조건·위치도</button>
+    <button role="tab" data-tab="convert">공차 변환</button>
     <button role="tab" data-tab="info">정보</button>
   </nav>
 
@@ -49,6 +52,10 @@
       <button id="btn-template" class="primary">입력 양식 만들기(선택한 셀부터)</button>
       <button id="btn-batch" class="primary">선택 영역 일괄 계산</button>
     </section>
+
+    <section id="tab-manual" role="tabpanel" hidden></section>
+    <section id="tab-material" role="tabpanel" hidden></section>
+    <section id="tab-convert" role="tabpanel" hidden></section>
 
     <section id="tab-info" role="tabpanel" hidden>
       <pre id="env"></pre>

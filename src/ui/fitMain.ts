@@ -1,6 +1,7 @@
 import "./style.css";
 import { applyTheme } from "./officeTheme";
 import { FIT_NAME, fit, limits } from "../core/iso286";
+import { initTools } from "./fitTools";
 import { computeBatch, fitReport, HEADERS, type Cell } from "../core/fitBatch";
 
 const $ = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T;
@@ -139,6 +140,7 @@ initTabs();
 applyTheme();
 initOne();
 initBatch();
+initTools((rows) => writeAt(rows.map((r) => [r[0], r[1]]), [0]), setStatus);
 
 Office.onReady((info) => {
   applyTheme();
