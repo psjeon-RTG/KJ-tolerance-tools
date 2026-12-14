@@ -22,6 +22,8 @@ import {
 import { DEFAULT_STYLE, insertFcf, loadSelected, replaceFcf } from "../ppt/fcfShapes";
 import { $, el, option, renderWarnings, run, shared, type SetStatus } from "./shared";
 import { showLoadedDatum, showLoadedTarget } from "./datumPanel";
+import { fcfToSvg } from "../core/fcfSvg";
+import { copyImage } from "./imageCopy";
 
 let data: FcfData = defaultFcf(shared.std);
 let loadedGroupId: string | null = null;
@@ -274,6 +276,14 @@ export function initFcfPanel(setStatus: SetStatus, officeReady: boolean) {
     if (data.more.length) data.more.pop();
     writeForm();
   });
+  // 이미지 복사는 PowerPoint 밖(미리보기)에서도 동작
+  $("btn-copy").addEventListener("click", () =>
+    run("#tab-fcf", setStatus, async () => {
+      readForm();
+      const r = await copyImage(fcfToSvg(data, shared.style.fontSize, shared.style.scale, shared.style.font), $("copy-fallback"));
+      return r === "copied" ? "FCF 그림을 복사했습니다. 붙여 넣을 곳에서 Ctrl+V 하세요." : "아래 그림을 오른쪽 클릭해 복사하세요.";
+    }),
+  );
   // 데이텀 탭에서 규격을 바꿨으면 FCF에도 반영
   document.querySelector('.tabs button[data-tab="fcf"]')?.addEventListener("click", () => {
     if (shared.std === data.std) return;

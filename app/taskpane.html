@@ -92,7 +92,9 @@
       <div class="buttons">
         <button id="btn-load" class="secondary" disabled>선택한 도형 불러오기</button>
         <button id="btn-new" class="secondary" hidden>새로 작성</button>
+        <button id="btn-copy" class="secondary" title="PNG 그림으로 클립보드에 복사(메일·엑셀 등에 Ctrl+V)">이미지 복사</button>
       </div>
+      <div id="copy-fallback" class="copyfallback" hidden></div>
 
       <details class="field">
         <summary>표시 설정</summary>
@@ -160,7 +162,9 @@
       </div>
       <div class="buttons">
         <button id="datum-load" class="secondary" disabled>선택한 도형 불러오기</button>
+        <button id="datum-copy" class="secondary" title="PNG 그림으로 클립보드에 복사(메일·엑셀 등에 Ctrl+V)">이미지 복사</button>
       </div>
+      <div id="datum-copy-fallback" class="copyfallback" hidden></div>
     </section>
 
     <section id="tab-symbol" role="tabpanel" hidden>

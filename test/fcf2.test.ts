@@ -187,3 +187,16 @@ describe("특수기호·수정기호 보완", () => {
     expect(cellText(allCells(d, scale).find((c) => c.role === "tol")!)).toBe("0.1 △");
   });
 });
+
+describe("이미지 복사용 SVG", () => {
+  it("FCF 칸마다 테두리·글자, 흰 배경", async () => {
+    const { fcfToSvg } = await import("../src/core/fcfSvg");
+    const d = defaultFcf();
+    const r = fcfToSvg(d, 12, scale);
+    const { items } = layoutFcf(d, 12, scale);
+    expect((r.svg.match(/<rect /g) ?? []).length).toBe(items.filter((i) => i.kind === "cell").length + 1);
+    expect(r.svg).toContain("Ⓜ");
+    expect(r.width).toBeGreaterThan(0);
+    expect(r.svg.startsWith("<svg xmlns=")).toBe(true);
+  });
+});

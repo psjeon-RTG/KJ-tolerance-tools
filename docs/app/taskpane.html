@@ -7,9 +7,9 @@
   <title>KJ GD&amp;T Studio</title>
   <!-- Office.js 는 Microsoft CDN에서 받아야 한다(번들에 넣지 않음). -->
   <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
-  <script type="module" crossorigin src="./assets/taskpane-Cn-1SCcR.js"></script>
-  <link rel="modulepreload" crossorigin href="./assets/tabs-CE8aQI1B.js">
-  <link rel="stylesheet" crossorigin href="./assets/tabs-B1hBm7u-.css">
+  <script type="module" crossorigin src="./assets/taskpane-d3Q5szR0.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/tabs-B7mwHYQ_.js">
+  <link rel="stylesheet" crossorigin href="./assets/tabs-B1X77F4v.css">
 </head>
 <body>
   <header>
@@ -95,7 +95,9 @@
       <div class="buttons">
         <button id="btn-load" class="secondary" disabled>선택한 도형 불러오기</button>
         <button id="btn-new" class="secondary" hidden>새로 작성</button>
+        <button id="btn-copy" class="secondary" title="PNG 그림으로 클립보드에 복사(메일·엑셀 등에 Ctrl+V)">이미지 복사</button>
       </div>
+      <div id="copy-fallback" class="copyfallback" hidden></div>
 
       <details class="field">
         <summary>표시 설정</summary>
@@ -163,7 +165,9 @@
       </div>
       <div class="buttons">
         <button id="datum-load" class="secondary" disabled>선택한 도형 불러오기</button>
+        <button id="datum-copy" class="secondary" title="PNG 그림으로 클립보드에 복사(메일·엑셀 등에 Ctrl+V)">이미지 복사</button>
       </div>
+      <div id="datum-copy-fallback" class="copyfallback" hidden></div>
     </section>
 
     <section id="tab-symbol" role="tabpanel" hidden>

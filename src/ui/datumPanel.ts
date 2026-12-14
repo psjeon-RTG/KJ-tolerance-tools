@@ -16,7 +16,8 @@ import {
   replaceDatumTarget,
   rotationSupported,
 } from "../ppt/fcfShapes";
-import { primsToSvg } from "./primSvg";
+import { primsToSvg, primsToSvgString } from "./primSvg";
+import { copyImage } from "./imageCopy";
 import { $, renderWarnings, run, shared, type SetStatus } from "./shared";
 
 type Kind = "feature" | "target";
@@ -79,10 +80,10 @@ function write() {
   render();
 }
 
-const primsOf = (k: Kind, dir: Dir) =>
+const primsOf = (k: Kind, dir: Dir, f = 13) =>
   k === "feature"
-    ? datumFeaturePrims({ ...feature, dir }, 13)
-    : datumTargetPrims({ sizeText: targetSizeText(target), label: target.label, dir, leader: target.leader, dashed: target.dashed, end: target.end }, 13);
+    ? datumFeaturePrims({ ...feature, dir }, f)
+    : datumTargetPrims({ sizeText: targetSizeText(target), label: target.label, dir, leader: target.leader, dashed: target.dashed, end: target.end }, f);
 
 function render() {
   $("dt-feature").hidden = kind !== "feature";
@@ -145,6 +146,14 @@ export function initDatumPanel(setStatus: SetStatus, officeReady: boolean) {
     $<HTMLSelectElement>("dt-std").value = shared.std;
     read();
   });
+  $("datum-copy").addEventListener("click", () =>
+    run("#tab-datum", setStatus, async () => {
+      read();
+      const f = shared.style.fontSize;
+      const r = await copyImage(primsToSvgString(primsOf(kind, kind === "feature" ? feature.dir : target.dir, f), f, shared.style.font), $("datum-copy-fallback"));
+      return r === "copied" ? "데이텀 기호 그림을 복사했습니다. 붙여 넣을 곳에서 Ctrl+V 하세요." : "아래 그림을 오른쪽 클릭해 복사하세요.";
+    }),
+  );
   if (!officeReady) return;
   for (const id of ["datum-insert", "datum-load"]) $<HTMLButtonElement>(id).disabled = false;
 
