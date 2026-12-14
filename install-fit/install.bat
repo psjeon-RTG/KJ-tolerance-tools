@@ -11,7 +11,7 @@ if not exist "%~dp0kj-fit.xml" (
   exit /b 1
 )
 tasklist /FI "IMAGENAME eq EXCEL.EXE" | find /I "EXCEL.EXE" >nul && (
-  echo 엑셀를 모두 닫은 뒤 다시 실행해 주세요.
+  echo 엑셀을 모두 닫은 뒤 다시 실행해 주세요.
   pause
   exit /b 1
 )
@@ -55,7 +55,7 @@ echo.
 echo 설치 완료. 카탈로그: %UNC%
 echo.
 echo 다음 순서로 한 번만 추가하세요(이후 재시작해도 유지).
-echo   (Outlook·Word가 열려 있었다면 모두 닫고 엑셀를 실행하세요)
+echo   (Outlook·Word가 열려 있었다면 모두 닫고 엑셀을 실행하세요)
 echo   1. 엑셀 실행
 echo   2. 삽입 - 추가 기능 - 고급(내 추가 기능)
 echo   3. 위쪽 [공유 폴더] 탭 - KJ Fit Studio 선택 - 추가
