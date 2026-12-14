@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 
-const xml = readFileSync(new URL("../docs/kj-tolerance.xml", import.meta.url), "utf8");
+const xml = readFileSync(new URL("../docs/kj-fcf.xml", import.meta.url), "utf8");
 const testXml = readFileSync(new URL("../docs/kj-fcf-test.xml", import.meta.url), "utf8");
 const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 const BASE = "https://psjeon-rtg.github.io/KJ-tolerance-tools/";

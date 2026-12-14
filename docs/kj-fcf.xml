@@ -8,8 +8,8 @@
   <Version>0.2.0.0</Version>
   <ProviderName>Kwangjin</ProviderName>
   <DefaultLocale>ko-KR</DefaultLocale>
-  <DisplayName DefaultValue="광진 공차 도구"/>
-  <Description DefaultValue="광진 GD&amp;T 기입틀 작성·재편집 및 공차 계산 도구"/>
+  <DisplayName DefaultValue="광진 GD&amp;T 기입틀"/>
+  <Description DefaultValue="기하공차 기입틀(FCF)·데이텀·특수기호를 편집 가능한 도형으로 작성·재편집"/>
   <IconUrl DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/icon-32.png"/>
   <HighResolutionIconUrl DefaultValue="https://psjeon-rtg.github.io/KJ-tolerance-tools/assets/icon-64.png"/>
   <SupportUrl DefaultValue="https://github.com/psjeon-rtg/kj-tolerance-tools"/>
@@ -74,13 +74,13 @@
         <bt:Url id="Support.Url" DefaultValue="https://github.com/psjeon-rtg/kj-tolerance-tools"/>
       </bt:Urls>
       <bt:ShortStrings>
-        <bt:String id="GetStarted.Title" DefaultValue="광진 공차 도구"/>
-        <bt:String id="Group.Label" DefaultValue="광진 공차"/>
-        <bt:String id="Button.Label" DefaultValue="공차 도구"/>
+        <bt:String id="GetStarted.Title" DefaultValue="광진 GD&amp;T 기입틀"/>
+        <bt:String id="Group.Label" DefaultValue="광진 GD&amp;T"/>
+        <bt:String id="Button.Label" DefaultValue="기입틀"/>
       </bt:ShortStrings>
       <bt:LongStrings>
-        <bt:String id="GetStarted.Desc" DefaultValue="홈 탭의 [공차 도구] 버튼을 누르세요."/>
-        <bt:String id="Button.Tip" DefaultValue="광진 공차 도구 작업창을 엽니다."/>
+        <bt:String id="GetStarted.Desc" DefaultValue="홈 탭의 [기입틀] 버튼을 누르세요."/>
+        <bt:String id="Button.Tip" DefaultValue="기입틀 작성 작업창을 엽니다."/>
       </bt:LongStrings>
     </Resources>
   </VersionOverrides>
