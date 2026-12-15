@@ -1,5 +1,5 @@
 /** 시트 블록(src/core/sheetBlock)을 엑셀에 쓴다: 수식·값, 병합, 색·글꼴·테두리, 숫자 서식 */
-import { STYLE, styleRuns, type Block, type Origin } from "../core/sheetBlock";
+import { JUDGE_COLORS, STYLE, styleRuns, type Block, type Origin } from "../core/sheetBlock";
 
 const EDGES = ["EdgeTop", "EdgeBottom", "EdgeLeft", "EdgeRight", "InsideHorizontal"] as const;
 
@@ -48,6 +48,7 @@ export async function writeBlock(
       g.format.font.bold = !!s.bold;
       g.format.font.italic = !!s.italic;
       if (s.align) g.format.horizontalAlignment = s.align === "left" ? "Left" : s.align === "right" ? "Right" : "Center";
+      if (s.wrap) g.format.wrapText = true;
       if (run.nf) g.numberFormat = Array.from({ length: run.rows }, () => [run.nf!]);
       if (run.kind !== "title" && run.kind !== "note") border(g, run.rows > 1);
     }
@@ -57,7 +58,19 @@ export async function writeBlock(
       const k = block.cells[r][c]?.k;
       if (k !== "title" && k !== "note") border(m, false);
     }
+    // 판정: 글자에 따라 색(조건부 서식이라 값이 바뀌면 색도 따라 바뀜)
+    for (const [r, c, nr, nc] of block.judges ?? []) {
+      const g = sheet.getRangeByIndexes(o.row + r, o.col + c, nr, nc);
+      g.conditionalFormats.clearAll();
+      for (const j of JUDGE_COLORS) {
+        const cf = g.conditionalFormats.add(Excel.ConditionalFormatType.containsText);
+        cf.textComparison.format.fill.color = j.fill;
+        cf.textComparison.format.font.color = j.font;
+        cf.textComparison.rule = { operator: Excel.ConditionalTextOperator.contains, text: j.key };
+      }
+    }
     rect.format.autofitColumns();
+    for (const [r, h] of Object.entries(block.rowHeights ?? {})) sheet.getRangeByIndexes(o.row + Number(r), o.col, 1, 1).format.rowHeight = h;
     if (opt.next === "below") sheet.getRangeByIndexes(o.row + nRows + 1, o.col, 1, 1).select();
     await ctx.sync();
     out = { rows: nRows, block };

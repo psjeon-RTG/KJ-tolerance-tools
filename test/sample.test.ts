@@ -6,7 +6,7 @@ import { it } from "vitest";
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { batchBlock, fitBlock, manualBlock, STYLE, type Origin } from "../src/core/sheetBlock";
+import { batchBlock, fitBlock, JUDGE_COLORS, manualBlock, STYLE, type Origin } from "../src/core/sheetBlock";
 
 const dir = process.env.KJ_SAMPLE_DIR;
 
@@ -21,7 +21,7 @@ it.skipIf(!dir)("샘플 xlsx 만들기", () => {
       widths,
       blocks: [
         { ...manualBlock(o(1), { hole: { size: 8.4, lower: 0, upper: 0.5 }, shaft: { size: 8, lower: -0.2, upper: 0 } }), origin: o(1) },
-        { ...manualBlock(o(11), { hole: { size: 6.8, lower: -0.1, upper: 0.1 }, shaft: { size: 7, lower: -0.1, upper: 0.1 } }), origin: o(11) },
+        { ...manualBlock(o(10), { hole: { size: 6.8, lower: -0.1, upper: 0.1 }, shaft: { size: 7, lower: -0.1, upper: 0.1 } }), origin: o(10) },
       ],
     },
     {
@@ -29,7 +29,7 @@ it.skipIf(!dir)("샘플 xlsx 만들기", () => {
       widths,
       blocks: [
         { ...fitBlock(o(1), 25, "H7", "g6"), origin: o(1) },
-        { ...fitBlock(o(11), 40, "H7", "p6"), origin: o(11) },
+        { ...fitBlock(o(10), 40, "H7", "p6"), origin: o(10) },
       ],
     },
     {
@@ -42,6 +42,6 @@ it.skipIf(!dir)("샘플 xlsx 만들기", () => {
     },
   ];
   const json = join(dir!, "blocks.json");
-  writeFileSync(json, JSON.stringify({ style: STYLE, sheets }));
+  writeFileSync(json, JSON.stringify({ style: STYLE, judge: JUDGE_COLORS, sheets }));
   execFileSync("python3", ["-I", new URL("../scripts/blocks_xlsx.py", import.meta.url).pathname, "write", json, join(dir!, "KJ-Fit_시트블록_샘플.xlsx")]);
 });

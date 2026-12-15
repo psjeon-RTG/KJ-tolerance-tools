@@ -11,6 +11,7 @@ import sys
 
 import openpyxl
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from openpyxl.formatting.rule import FormulaRule
 from openpyxl.utils import get_column_letter
 
 THIN = Side(style="thin", color="A6A6A6")
@@ -36,12 +37,28 @@ def write(src, dst):
                         x.fill = PatternFill("solid", fgColor=s["fill"].lstrip("#"))
                     x.font = Font(name="맑은 고딕", size=10, bold=s.get("bold", False), italic=s.get("italic", False),
                                   color=s.get("font", "#000000").lstrip("#"))
-                    x.alignment = Alignment(horizontal=s.get("align"),
+                    x.alignment = Alignment(horizontal=s.get("align"), wrap_text=s.get("wrap", False),
                                             vertical="center")
                     if cell.get("nf"):
                         x.number_format = cell["nf"]
                     if cell["k"] not in ("title", "note"):
                         x.border = BOX
+            # 병합 영역 전체 테두리
+            for (r, c, nr, nc) in b["merges"]:
+                if b["cells"][r][c]["k"] in ("title", "note"):
+                    continue
+                for rr in range(nr):
+                    for cc in range(nc):
+                        ws.cell(row=r0 + r + rr + 1, column=c0 + c + cc + 1).border = BOX
+            for r, h in b.get("rowHeights", {}).items():
+                ws.row_dimensions[r0 + int(r) + 1].height = h
+            for (r, c, nr, nc) in b.get("judges", []):
+                tl = f"{get_column_letter(c0 + c + 1)}{r0 + r + 1}"
+                rng = f"{tl}:{get_column_letter(c0 + c + nc)}{r0 + r + nr}"
+                for j in spec["judge"]:
+                    ws.conditional_formatting.add(rng, FormulaRule(
+                        formula=[f'NOT(ISERROR(SEARCH("{j["key"]}",{tl})))'],
+                        fill=PatternFill("solid", bgColor=j["fill"].lstrip("#")), font=Font(color=j["font"].lstrip("#"), bold=True)))
             for (r, c, nr, nc) in b["merges"]:
                 ws.merge_cells(start_row=r0 + r + 1, start_column=c0 + c + 1, end_row=r0 + r + nr, end_column=c0 + c + nc)
         # 인쇄·PDF 미리보기: 한 장에 맞춤

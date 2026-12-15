@@ -6,8 +6,8 @@
 import { FIT_NAME, fit, tolerance } from "./iso286";
 import { r6 } from "./util";
 
-/** title 제목, head 머리글, label 행 이름, input 입력(노랑), lookup 표 조회 값(파랑), calc 수식, key 핵심 결과(초록), note 설명 */
-export type Kind = "title" | "head" | "label" | "input" | "lookup" | "calc" | "key" | "note";
+/** title 제목, head 머리글, label 행 이름, input 입력(노랑), lookup 표 조회 값(파랑), calc 수식, key 핵심 결과(초록), judge 판정(조건부 서식), desc 표 안 계산식 설명, note 오류 등 안내 */
+export type Kind = "title" | "head" | "label" | "input" | "lookup" | "calc" | "key" | "judge" | "desc" | "note";
 
 export interface BCell {
   /** 값 또는 "=" 로 시작하는 수식 */
@@ -21,6 +21,10 @@ export interface Block {
   cells: (BCell | null)[][];
   /** [행, 열, 행 수, 열 수] (블록 기준 0부터) */
   merges: [number, number, number, number][];
+  /** 행 높이(pt). 줄바꿈 설명 행 */
+  rowHeights?: Record<number, number>;
+  /** 판정 조건부 서식을 걸 구간 [행, 열, 행 수, 열 수] */
+  judges?: [number, number, number, number][];
 }
 
 export interface Origin {
@@ -30,7 +34,7 @@ export interface Origin {
 }
 
 /** 서식(애드인·샘플 공통) */
-export const STYLE: Record<Kind, { fill?: string; font?: string; bold?: boolean; italic?: boolean; align?: "left" | "center" | "right" }> = {
+export const STYLE: Record<Kind, { fill?: string; font?: string; bold?: boolean; italic?: boolean; align?: "left" | "center" | "right"; wrap?: boolean }> = {
   title: { fill: "#1F3A5F", font: "#FFFFFF", bold: true, align: "left" },
   head: { fill: "#D9E1F2", bold: true, align: "center" },
   label: { bold: true, align: "left" },
@@ -38,10 +42,27 @@ export const STYLE: Record<Kind, { fill?: string; font?: string; bold?: boolean;
   lookup: { fill: "#DDEBF7", align: "center" },
   calc: { align: "center" },
   key: { fill: "#E2EFDA", bold: true, align: "center" },
+  judge: { bold: true, align: "center" },
+  desc: { font: "#595959", align: "left", wrap: true },
   note: { font: "#595959", italic: true, align: "left" },
 };
 
-export const MM = "0.000#";
+/** 판정 조건부 서식(엑셀 기본 '좋음·보통·나쁨' 색): 글자에 key 가 들어 있으면 적용 */
+export const JUDGE_COLORS: { key: string; fill: string; font: string }[] = [
+  { key: "헐거운", fill: "#C6EFCE", font: "#006100" },
+  { key: "중간", fill: "#FFEB9C", font: "#9C5700" },
+  { key: "억지", fill: "#FFC7CE", font: "#9C0006" },
+];
+
+/** 숫자 서식: 블록 안에서 소수 자릿수를 하나로 통일(기본 3자리, 더 잘게 쪼개진 값이 있으면 4자리) */
+export const mmFormat = (digits: number) => "0." + "0".repeat(digits);
+/** 틈새: 음수(죔새)는 빨간 글씨 */
+export const clrFormat = (digits: number) => `${mmFormat(digits)};[Red]-${mmFormat(digits)}`;
+const decimals = (v: number) => {
+  for (let d = 0; d <= 6; d++) if (Math.abs(Math.round(v * 10 ** d) - v * 10 ** d) < 1e-6) return d;
+  return 6;
+};
+const digitsFor = (vals: number[]) => Math.min(6, Math.max(3, ...vals.map(decimals)));
 
 export function colName(c: number): string {
   let s = "";
@@ -56,16 +77,14 @@ const judge = (minRef: string, maxRef: string) =>
   `=IF(ROUND(${minRef},6)>=0,"${FIT_NAME.clearance}",IF(ROUND(${maxRef},6)<=0,"${FIT_NAME.interference}","${FIT_NAME.transition}"))`;
 
 /** 구멍·축 두 행 + 틈새·판정 (수동·끼워맞춤 공통 틀) */
-function twoPartBlock(
-  o: Origin,
-  title: string,
-  parts: { label: string; size: number; lower: number; upper: number }[],
-  kind: Kind,
-  note: string[],
-): Block {
+function twoPartBlock(o: Origin, title: string, parts: { label: string; size: number; lower: number; upper: number }[], kind: Kind): Block {
   const a = at(o);
   const W = 6;
-  const blank = (k: Kind = "calc"): BCell => ({ v: "", k });
+  // 편측 틈새(÷2)까지 화면 반올림 없이 보이도록 자릿수를 정한다
+  const [h, sh] = parts;
+  const half = [(h.size + h.lower - sh.size - sh.upper) / 2, (h.size + h.upper - sh.size - sh.lower) / 2].map(r6);
+  const d = digitsFor([...parts.flatMap((p) => [p.size, p.lower, p.upper]), ...half]);
+  const MM = mmFormat(d), CLR = clrFormat(d);
   const cells: (BCell | null)[][] = [
     [{ v: title, k: "title" }, null, null, null, null, null],
     ["구분", "기준 치수", "아래 공차(−)", "위 공차(+)", "최소", "최대"].map((v) => ({ v, k: "head" as Kind })),
@@ -82,12 +101,10 @@ function twoPartBlock(
     ]);
   });
   // 행 2 = 구멍, 3 = 축. 최소 틈새 = 구멍 최소 − 축 최대, 최대 틈새 = 구멍 최대 − 축 최소
-  cells.push([{ v: "틈새(지름)", k: "label" }, blank(), blank(), blank(), { v: `=${a(2, 4)}-${a(3, 5)}`, k: "key", nf: MM }, { v: `=${a(2, 5)}-${a(3, 4)}`, k: "key", nf: MM }]);
-  cells.push([{ v: "틈새(편측 ÷2)", k: "label" }, blank(), blank(), blank(), { v: `=${a(4, 4)}/2`, k: "calc", nf: MM }, { v: `=${a(4, 5)}/2`, k: "calc", nf: MM }]);
-  cells.push([{ v: "판정", k: "label" }, { v: judge(a(4, 4), a(4, 5)), k: "key" }, null, null, null, null]);
-  // 설명은 병합하지 않는다(오른쪽 빈 칸으로 넘쳐 보이게)
-  for (const line of note) cells.push([{ v: line, k: "note" }]);
-  return { cells, merges: [[0, 0, 1, W], [6, 1, 1, W - 1]] };
+  cells.push([{ v: "틈새(지름)", k: "label" }, { v: "최소 = 구멍 최소 − 축 최대\n최대 = 구멍 최대 − 축 최소 (−는 죔새)", k: "desc" }, null, null, { v: `=${a(2, 4)}-${a(3, 5)}`, k: "key", nf: CLR }, { v: `=${a(2, 5)}-${a(3, 4)}`, k: "key", nf: CLR }]);
+  cells.push([{ v: "틈새(편측)", k: "label" }, { v: "지름 틈새 ÷ 2 (한쪽 틈새)", k: "desc" }, null, null, { v: `=${a(4, 4)}/2`, k: "calc", nf: CLR }, { v: `=${a(4, 5)}/2`, k: "calc", nf: CLR }]);
+  cells.push([{ v: "판정", k: "label" }, { v: judge(a(4, 4), a(4, 5)), k: "judge" }, null, null, null, null]);
+  return { cells, merges: [[0, 0, 1, W], [4, 1, 1, 3], [5, 1, 1, 3], [6, 1, 1, W - 1]], judges: [[6, 1, 1, W - 1]], rowHeights: { 4: 28 } };
 }
 
 export interface ManualInput {
@@ -104,7 +121,6 @@ export function manualBlock(o: Origin, inp: ManualInput = MANUAL_DEFAULT): Block
     "수동 끼워맞춤 (단위 mm)",
     [{ label: "구멍", ...inp.hole }, { label: "축", ...inp.shaft }],
     "input",
-    ["노란 칸만 고치면 나머지는 수식으로 다시 계산됩니다.", "최소 틈새 = 구멍 최소 − 축 최대, 최대 틈새 = 구멍 최대 − 축 최소, 음수는 죔새."],
   );
 }
 
@@ -117,13 +133,12 @@ export function fitBlock(o: Origin, size: number, holeCode: string, shaftCode: s
   const hc = `${h.letter}${h.grade}`, sc = `${s.letter}${s.grade}`;
   return twoPartBlock(
     o,
-    `끼워맞춤 Ø${size} ${hc}/${sc} (단위 mm, KS B ISO 286-1)`,
+    `끼워맞춤 Ø${size} ${hc}/${sc} (단위 mm · 구멍 IT${h.grade} ${h.it} µm, 축 IT${s.grade} ${s.it} µm · KS B ISO 286-1)`,
     [
       { label: `구멍 ${hc}`, size, lower: mm(h.lower), upper: mm(h.upper) },
       { label: `축 ${sc}`, size, lower: mm(s.lower), upper: mm(s.upper) },
     ],
     "lookup",
-    [`파란 칸은 ISO 286 표 값(구멍 IT${h.grade} = ${h.it} µm, 축 IT${s.grade} = ${s.it} µm). 치수·기호를 바꾸려면 블록을 새로 만드세요.`, "최소 틈새 = 구멍 최소 − 축 최대, 최대 틈새 = 구멍 최대 − 축 최소, 음수는 죔새."],
   );
 }
 
@@ -162,10 +177,10 @@ export function batchBlock(o: Origin, values: Cell[][]): { block: Block; errors:
         const d = tolerance(size, str(r[1]));
         return [
           ...out,
-          { v: mm(d.lower), k: "lookup", nf: MM },
-          { v: mm(d.upper), k: "lookup", nf: MM },
-          { v: `=${S}+${a(i, x(0))}`, k: "calc", nf: MM },
-          { v: `=${S}+${a(i, x(1))}`, k: "calc", nf: MM },
+          { v: mm(d.lower), k: "lookup", nf: "@MM" },
+          { v: mm(d.upper), k: "lookup", nf: "@MM" },
+          { v: `=${S}+${a(i, x(0))}`, k: "calc", nf: "@MM" },
+          { v: `=${S}+${a(i, x(1))}`, k: "calc", nf: "@MM" },
           { v: d.it, k: "lookup", nf: "0.##" },
         ];
       }
@@ -173,24 +188,30 @@ export function batchBlock(o: Origin, values: Cell[][]): { block: Block; errors:
       const c = (j: number) => a(i, x(j));
       return [
         ...out,
-        { v: mm(f.hole.lower), k: "lookup", nf: MM },
-        { v: mm(f.hole.upper), k: "lookup", nf: MM },
-        { v: mm(f.shaft.lower), k: "lookup", nf: MM },
-        { v: mm(f.shaft.upper), k: "lookup", nf: MM },
-        { v: `=${S}+${c(0)}`, k: "calc", nf: MM },
-        { v: `=${S}+${c(1)}`, k: "calc", nf: MM },
-        { v: `=${S}+${c(2)}`, k: "calc", nf: MM },
-        { v: `=${S}+${c(3)}`, k: "calc", nf: MM },
-        { v: `=${c(4)}-${c(7)}`, k: "key", nf: MM },
-        { v: `=${c(5)}-${c(6)}`, k: "key", nf: MM },
-        { v: judge(c(8), c(9)), k: "calc" },
+        { v: mm(f.hole.lower), k: "lookup", nf: "@MM" },
+        { v: mm(f.hole.upper), k: "lookup", nf: "@MM" },
+        { v: mm(f.shaft.lower), k: "lookup", nf: "@MM" },
+        { v: mm(f.shaft.upper), k: "lookup", nf: "@MM" },
+        { v: `=${S}+${c(0)}`, k: "calc", nf: "@MM" },
+        { v: `=${S}+${c(1)}`, k: "calc", nf: "@MM" },
+        { v: `=${S}+${c(2)}`, k: "calc", nf: "@MM" },
+        { v: `=${S}+${c(3)}`, k: "calc", nf: "@MM" },
+        { v: `=${c(4)}-${c(7)}`, k: "key", nf: "@CLR" },
+        { v: `=${c(5)}-${c(6)}`, k: "key", nf: "@CLR" },
+        { v: judge(c(8), c(9)), k: "judge" },
       ];
     } catch (e) {
       errors++;
       return [...out, { v: "오류: " + (e instanceof Error ? e.message : String(e)), k: "note" }, ...Array(W - 1).fill(null)];
     }
   });
-  return { block: { cells, merges: [] }, errors, mode };
+  // 소수 자릿수 통일: 블록 전체의 조회 값·치수 기준
+  const nums = cells.flatMap((r) => r.filter((c): c is BCell => !!c && c.k === "lookup" && typeof c.v === "number" && c.nf === "@MM").map((c) => c.v as number));
+  const sizes = values.map((r) => num(r[0])).filter((v) => Number.isFinite(v));
+  const d = digitsFor([...nums, ...sizes]);
+  for (const r of cells) for (const c of r) if (c?.nf === "@MM") c.nf = mmFormat(d); else if (c?.nf === "@CLR") c.nf = clrFormat(d);
+  const judges: [number, number, number, number][] = mode === "fit" ? [[0, x(10), values.length, 1]] : [];
+  return { block: { cells, merges: [], judges }, errors, mode };
 }
 
 /** 일괄 계산 입력 양식(머리행 + 보기 2행) */

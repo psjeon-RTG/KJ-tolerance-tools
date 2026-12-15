@@ -125,8 +125,14 @@ function initStack() {
 function initManual() {
   $("btn-manual").addEventListener("click", () =>
     guarded(async () => {
-      await writeBlock((o) => manualBlock(o), { next: "below" });
-      return "블록을 만들었습니다. 노란 칸에 치수·공차를 입력하세요.";
+      const n = (id: string) => {
+        const v = Number($(id).value.replace(/[Øø±+\s]/g, "").replace("−", "-"));
+        if (!Number.isFinite(v)) throw new Error("치수·공차를 숫자로 입력하세요.");
+        return v;
+      };
+      const inp = { hole: { size: n("mh-n"), lower: n("mh-l"), upper: n("mh-u") }, shaft: { size: n("ms-n"), lower: n("ms-l"), upper: n("ms-u") } };
+      await writeBlock((o) => manualBlock(o, inp), { next: "below" });
+      return "블록을 만들었습니다. 값은 시트의 노란 칸에서 바로 고칠 수 있습니다.";
     }),
   );
 }

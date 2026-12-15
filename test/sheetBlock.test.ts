@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync, copyFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { batchBlock, batchTemplate, colName, fitBlock, manualBlock, styleRuns, STYLE, type Block, type Origin } from "../src/core/sheetBlock";
+import { batchBlock, batchTemplate, colName, fitBlock, JUDGE_COLORS, manualBlock, styleRuns, STYLE, type Block, type Origin } from "../src/core/sheetBlock";
 import { manualFit } from "../src/core/material";
 import { fit, tolerance, FIT_NAME } from "../src/core/iso286";
 
@@ -60,7 +60,7 @@ interface Sheet { name: string; widths?: number[]; blocks: (Block & { origin: Or
 export function recalc(sheets: Sheet[], keepAs?: string): Record<string, Record<string, string | number>> {
   const dir = mkdtempSync(join(tmpdir(), "kjblk-"));
   const script = new URL("../scripts/blocks_xlsx.py", import.meta.url).pathname;
-  writeFileSync(join(dir, "b.json"), JSON.stringify({ style: STYLE, sheets }));
+  writeFileSync(join(dir, "b.json"), JSON.stringify({ style: STYLE, judge: JUDGE_COLORS, sheets }));
   execFileSync("python3", ["-I", script, "write", join(dir, "b.json"), join(dir, "in.xlsx")]);
   if (keepAs) copyFileSync(join(dir, "in.xlsx"), keepAs);
   mkdirSync(join(dir, "out"));

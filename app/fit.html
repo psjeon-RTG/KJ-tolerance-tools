@@ -29,10 +29,18 @@
 
   <main>
     <section id="tab-manual" role="tabpanel">
-      <p>선택한 셀에 <b>수동 끼워맞춤 계산 블록</b>을 만듭니다. 노란 칸(기준 치수·공차)만 고치면 최소·최대·틈새·판정이 엑셀 수식으로 다시 계산됩니다. 애드인 없이도 동작합니다.</p>
-      <p class="legend"><span class="sw in"></span>입력 <span class="sw key"></span>핵심 결과(수식)</p>
+      <p>치수·공차를 넣고 버튼을 누르면 선택한 셀에 <b>계산 블록</b>이 만들어집니다. 시트의 노란 칸을 고치면 최소·최대·틈새·판정이 엑셀 수식으로 다시 계산됩니다.</p>
+      <table class="grid inputs">
+        <thead><tr><th></th><th>기준 치수</th><th>아래 공차(−)</th><th>위 공차(+)</th></tr></thead>
+        <tbody>
+          <tr><th>구멍</th><td><input id="mh-n" inputmode="decimal" value="25" /></td><td><input id="mh-l" inputmode="decimal" value="0" /></td><td><input id="mh-u" inputmode="decimal" value="0.021" /></td></tr>
+          <tr><th>축</th><td><input id="ms-n" inputmode="decimal" value="25" /></td><td><input id="ms-l" inputmode="decimal" value="-0.020" /></td><td><input id="ms-u" inputmode="decimal" value="-0.007" /></td></tr>
+        </tbody>
+      </table>
+      <p class="muted">단위 mm. 공차는 부호 포함(예: 아래 −0.02, 위 +0.05).</p>
       <button id="btn-manual" class="primary">선택한 셀에 수동 끼워맞춤 블록 만들기</button>
-      <p class="muted">여러 건은 버튼을 다시 누르면 바로 아래에 이어서 만들어집니다. 최소 틈새 = 구멍 최소 − 축 최대, 최대 틈새 = 구멍 최대 − 축 최소, 음수는 죔새. 판정: 최소 틈새 ≥ 0 헐거움, 최대 틈새 ≤ 0 억지, 그 외 중간.</p>
+      <p class="legend"><span class="sw in"></span>입력 <span class="sw key"></span>핵심 결과(수식)</p>
+      <p class="muted">버튼을 다시 누르면 바로 아래에 이어서 만들어집니다. 판정: 최소 틈새 ≥ 0 헐거움, 최대 틈새 ≤ 0 억지, 그 외 중간.</p>
     </section>
 
     <section id="tab-one" role="tabpanel" hidden>
