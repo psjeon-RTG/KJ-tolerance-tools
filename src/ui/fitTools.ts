@@ -2,6 +2,7 @@ import { evaluatePosition, material, type Feature, type Modifier } from "../core
 import { angleToLinear, fromLimits, linearToAngle, squareToCircle, toDms, toSymmetric, type LengthBase } from "../core/convert";
 import { fixed, floating, type FixedMode } from "../core/fastener";
 import { baseFree, baseWall, chainFree, chainWall, gdtAssembly, verdict, type FreeResult, type Range, type WallResult } from "../core/holepin";
+import * as B from "../core/toolBlocks";
 import { field, fmt, mountTool, num, readSizeTol, row, select, signed, sizeTolInput, val, type Tool } from "./tools";
 
 
@@ -119,6 +120,14 @@ const floatTool: Tool = {
   note: "T = H − F (H: 구멍 MMC, F: 볼트 MMC). 근거: ASME Y14.5-2018 비필수 부록 B. 위치도는 MMC 적용 전제.",
 };
 
+function fixedMode(): FixedMode {
+  const m = val("fx-mode");
+  return m === "basic" ? { kind: "basic" }
+    : m === "projected" ? { kind: "projected", plate: readSizeTol("fxp") }
+    : m === "noProjection" ? { kind: "noProjection", plate: readSizeTol("fxp"), depth: readSizeTol("fxd") }
+    : { kind: "perpendicularity", plate: readSizeTol("fxp"), depth: readSizeTol("fxd"), T3: num("fx-t3") };
+}
+
 const FIXED_MODES: [string, string][] = [["basic", "기본(핀·스터드 돌출)"], ["projected", "Ⓟ 돌출 공차역 사용(나사·다웰 구멍)"], ["noProjection", "Ⓟ 미사용"], ["perpendicularity", "Ⓟ 미사용 + 직각도 정밀화"]];
 const fixedTool: Tool = {
   id: "fixed",
@@ -141,11 +150,7 @@ const fixedTool: Tool = {
     show("fxp", m !== "basic");
     show("fxd", m === "noProjection" || m === "perpendicularity");
     (document.getElementById("fx-t3")!.parentElement as HTMLElement).hidden = m !== "perpendicularity";
-    const mode: FixedMode =
-      m === "basic" ? { kind: "basic" }
-      : m === "projected" ? { kind: "projected", plate: readSizeTol("fxp") }
-      : m === "noProjection" ? { kind: "noProjection", plate: readSizeTol("fxp"), depth: readSizeTol("fxd") }
-      : { kind: "perpendicularity", plate: readSizeTol("fxp"), depth: readSizeTol("fxd"), T3: num("fx-t3") };
+    const mode = fixedMode();
     const r = fixed(readSizeTol("fxh"), readSizeTol("fxf"), num("fx-t1"), mode);
     const t2 = `⌖Ø${fmt(r.T2, 6)}` + (r.projection !== undefined ? `Ⓟ${fmt(r.projection)}` : "") + "Ⓜ";
     const rows: [string, string][] = [["H − F", `${fmt(r.H)} − ${fmt(r.F)} = ${fmt(r.total)}`], ["구멍 T1", `⌖Ø${fmt(r.T1)}Ⓜ`], ["체결구 쪽 T2", t2], ["식", r.formula]];
@@ -257,6 +262,30 @@ const hpGdt: Tool = {
   note: "공통 데이텀 A·B·C 정렬, 구멍·핀 기본 위치 일치, 데이텀 이동·축 기울기 제외. 구멍 경계: MMC·RFS = 최소 구멍 − t, LMC = 최소 구멍 − (t + 크기 공차 폭). 핀은 반대. 같은 패턴이면 개수와 관계없이 모든 쌍이 같은 조건이라 동시에 성립합니다. 근거: ASME Y14.5-2018 1.3(VC·RC).",
 };
 
+// 시트 블록: 작업창 입력값으로 채운 블록(입력 셀 + 엑셀 수식)
+const sq = () => {
+  const x = num("sq-x");
+  return { x, y: Number.isNaN(num("sq-y")) ? x : num("sq-y") };
+};
+mat.block = (o) => B.materialBlock(o, val("mt-f") as Feature, readSizeTol("mt"), num("mt-g"), val("mt-m") as Modifier, num("mt-a"));
+pos.block = (o) =>
+  B.positionBlock(o, val("ps-f") as Feature, readSizeTol("ps"), num("ps-g"), val("ps-m") as Modifier, num("ps-a"), { x: num("ps-bx"), y: num("ps-by") }, { x: num("ps-mx"), y: num("ps-my") });
+symTool.block = (o) => B.symBlock(o, { nominal: num("cv-n"), upper: num("cv-u"), lower: num("cv-l") });
+limTool.block = (o) => B.limitsBlock(o, num("lm-max"), num("lm-min"));
+sqTool.block = (o) => B.squareBlock(o, sq().x, sq().y);
+angTool.block = (o) => {
+  const L = num("an-L"), v = num("an-v"), b = val("an-b") as LengthBase;
+  return val("an-d") === "a2l" ? B.angleBlock(o, L, b, v, angleToLinear(L, v, b)) : B.angleBlock(o, L, b, linearToAngle(L, v, b), v);
+};
+floatTool.block = (o) => B.floatingBlock(o, num("fl-F"), readSizeTol("fl1"), readSizeTol("fl2"));
+fixedTool.block = (o) => B.fixedBlock(o, readSizeTol("fxh"), readSizeTol("fxf"), num("fx-t1"), fixedMode());
+hpChain.block = (o) => B.chainFreeBlock(o, readSizeTol("hch"), readSizeTol("hcp"), readSizeTol("hcdh"), readSizeTol("hcdp"));
+hpBase.block = (o) => B.baseFreeBlock(o, readSizeTol("hbh"), readSizeTol("hbp"), readSizeTol("hbhl"), readSizeTol("hbhr"), readSizeTol("hbpl"), readSizeTol("hbpr"));
+hpChainWall.block = (o) => B.chainWallBlock(o, readSizeTol("hwh"), readSizeTol("hwp"), readSizeTol("hwhf"), readSizeTol("hwhd"), readSizeTol("hwpf"), readSizeTol("hwpd"));
+hpBaseWall.block = (o) => B.baseWallBlock(o, readSizeTol("hxh"), readSizeTol("hxp"), readSizeTol("hxhl"), readSizeTol("hxhr"), readSizeTol("hxpl"), readSizeTol("hxpr"));
+hpGdt.block = (o) =>
+  B.gdtBlock(o, Math.max(1, Math.round(num("hg-n")) || 2), { size: readSizeTol("hgh"), pos: num("hg-ht"), mod: val("hg-hm") as Modifier }, { size: readSizeTol("hgp"), pos: num("hg-pt"), mod: val("hg-pm") as Modifier });
+
 export const TOOL_TABS: { tab: string; tools: Tool[] }[] = [
   { tab: "material", tools: [mat, pos] },
   { tab: "convert", tools: [symTool, limTool, sqTool, angTool] },
@@ -264,9 +293,9 @@ export const TOOL_TABS: { tab: string; tools: Tool[] }[] = [
   { tab: "holepin", tools: [hpChain, hpBase, hpChainWall, hpBaseWall, hpGdt] },
 ];
 
-export function initTools(write: (rows: (string | number)[][]) => Promise<void>, setStatus: (m: string, k?: "ok" | "err") => void) {
+export function initTools(setStatus: (m: string, k?: "ok" | "err") => void) {
   for (const { tab, tools } of TOOL_TABS) {
     const sec = document.getElementById(`tab-${tab}`)!;
-    for (const t of tools) mountTool(sec, t, write, setStatus);
+    for (const t of tools) mountTool(sec, t, setStatus);
   }
 }

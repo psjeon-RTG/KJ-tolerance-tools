@@ -56,8 +56,9 @@ def write(src, dst):
                 tl = f"{get_column_letter(c0 + c + 1)}{r0 + r + 1}"
                 rng = f"{tl}:{get_column_letter(c0 + c + nc)}{r0 + r + nr}"
                 for j in spec["judge"]:
+                    rule = "OR(" + ",".join(f'{tl}="{t}"' for t in j["texts"]) + ")"
                     ws.conditional_formatting.add(rng, FormulaRule(
-                        formula=[f'NOT(ISERROR(SEARCH("{j["key"]}",{tl})))'],
+                        formula=[rule],
                         fill=PatternFill("solid", bgColor=j["fill"].lstrip("#")), font=Font(color=j["font"].lstrip("#"), bold=True)))
             for (r, c, nr, nc) in b["merges"]:
                 ws.merge_cells(start_row=r0 + r + 1, start_column=c0 + c + 1, end_row=r0 + r + nr, end_column=c0 + c + nc)

@@ -47,12 +47,14 @@ export const STYLE: Record<Kind, { fill?: string; font?: string; bold?: boolean;
   note: { font: "#595959", italic: true, align: "left" },
 };
 
-/** 판정 조건부 서식(엑셀 기본 '좋음·보통·나쁨' 색): 글자에 key 가 들어 있으면 적용 */
-export const JUDGE_COLORS: { key: string; fill: string; font: string }[] = [
-  { key: "헐거운", fill: "#C6EFCE", font: "#006100" },
-  { key: "중간", fill: "#FFEB9C", font: "#9C5700" },
-  { key: "억지", fill: "#FFC7CE", font: "#9C0006" },
+/** 판정 조건부 서식(엑셀 기본 '좋음·보통·나쁨' 색): 셀 글자가 texts 중 하나와 같으면 적용 */
+export const JUDGE_COLORS: { texts: string[]; fill: string; font: string }[] = [
+  { texts: [FIT_NAME.clearance, "합격", "여유", "조립 가능"], fill: "#C6EFCE", font: "#006100" },
+  { texts: [FIT_NAME.transition, "경계 접촉"], fill: "#FFEB9C", font: "#9C5700" },
+  { texts: [FIT_NAME.interference, "불합격", "간섭", "조립 불가"], fill: "#FFC7CE", font: "#9C0006" },
 ];
+/** 조건부 서식 수식(범위 왼쪽 위 셀 기준 상대 참조) */
+export const judgeRule = (topLeft: string, texts: string[]) => `OR(${texts.map((t) => `${topLeft}="${t}"`).join(",")})`;
 
 /** 숫자 서식: 블록 안에서 소수 자릿수를 하나로 통일(기본 3자리, 더 잘게 쪼개진 값이 있으면 4자리) */
 export const mmFormat = (digits: number) => "0." + "0".repeat(digits);
@@ -62,7 +64,7 @@ const decimals = (v: number) => {
   for (let d = 0; d <= 6; d++) if (Math.abs(Math.round(v * 10 ** d) - v * 10 ** d) < 1e-6) return d;
   return 6;
 };
-const digitsFor = (vals: number[]) => Math.min(6, Math.max(3, ...vals.map(decimals)));
+export const digitsFor = (vals: number[]) => Math.min(6, Math.max(3, ...vals.map(decimals)));
 
 export function colName(c: number): string {
   let s = "";

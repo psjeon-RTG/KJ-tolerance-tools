@@ -1,5 +1,5 @@
 /** 시트 블록(src/core/sheetBlock)을 엑셀에 쓴다: 수식·값, 병합, 색·글꼴·테두리, 숫자 서식 */
-import { JUDGE_COLORS, STYLE, styleRuns, type Block, type Origin } from "../core/sheetBlock";
+import { colName, JUDGE_COLORS, judgeRule, STYLE, styleRuns, type Block, type Origin } from "../core/sheetBlock";
 
 const EDGES = ["EdgeTop", "EdgeBottom", "EdgeLeft", "EdgeRight", "InsideHorizontal"] as const;
 
@@ -62,11 +62,12 @@ export async function writeBlock(
     for (const [r, c, nr, nc] of block.judges ?? []) {
       const g = sheet.getRangeByIndexes(o.row + r, o.col + c, nr, nc);
       g.conditionalFormats.clearAll();
+      const tl = colName(o.col + c) + (o.row + r + 1);
       for (const j of JUDGE_COLORS) {
-        const cf = g.conditionalFormats.add(Excel.ConditionalFormatType.containsText);
-        cf.textComparison.format.fill.color = j.fill;
-        cf.textComparison.format.font.color = j.font;
-        cf.textComparison.rule = { operator: Excel.ConditionalTextOperator.contains, text: j.key };
+        const cf = g.conditionalFormats.add(Excel.ConditionalFormatType.custom);
+        cf.custom.rule.formula = "=" + judgeRule(tl, j.texts);
+        cf.custom.format.fill.color = j.fill;
+        cf.custom.format.font.color = j.font;
       }
     }
     rect.format.autofitColumns();

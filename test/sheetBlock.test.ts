@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync, copyFileSync, mkdirSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { batchBlock, batchTemplate, colName, fitBlock, JUDGE_COLORS, manualBlock, styleRuns, STYLE, type Block, type Origin } from "../src/core/sheetBlock";
+import { batchBlock, batchTemplate, colName, fitBlock, manualBlock, styleRuns, STYLE, type Block, type Origin } from "../src/core/sheetBlock";
 import { manualFit } from "../src/core/material";
 import { fit, tolerance, FIT_NAME } from "../src/core/iso286";
 
@@ -43,31 +39,7 @@ describe("시트 블록 구조", () => {
   });
 });
 
-/* ---------- LibreOffice 재계산으로 수식 결과를 계산 엔진·점검 값과 대조 ---------- */
-const has = (cmd: string, args: string[]) => {
-  try {
-    execFileSync(cmd, args, { stdio: "ignore" });
-    return true;
-  } catch {
-    return false;
-  }
-};
-const LO = has("soffice", ["--version"]) && has("python3", ["-I", "-c", "import openpyxl"]);
-
-interface Sheet { name: string; widths?: number[]; blocks: (Block & { origin: Origin })[] }
-
-/** 블록들을 xlsx로 쓰고 LibreOffice로 재계산한 값 */
-export function recalc(sheets: Sheet[], keepAs?: string): Record<string, Record<string, string | number>> {
-  const dir = mkdtempSync(join(tmpdir(), "kjblk-"));
-  const script = new URL("../scripts/blocks_xlsx.py", import.meta.url).pathname;
-  writeFileSync(join(dir, "b.json"), JSON.stringify({ style: STYLE, judge: JUDGE_COLORS, sheets }));
-  execFileSync("python3", ["-I", script, "write", join(dir, "b.json"), join(dir, "in.xlsx")]);
-  if (keepAs) copyFileSync(join(dir, "in.xlsx"), keepAs);
-  mkdirSync(join(dir, "out"));
-  execFileSync("soffice", ["--headless", `-env:UserInstallation=file://${dir}/lo`, "--convert-to", "xlsx", "--outdir", join(dir, "out"), join(dir, "in.xlsx")], { stdio: "ignore" });
-  execFileSync("python3", ["-I", script, "read", join(dir, "out", "in.xlsx"), join(dir, "v.json")]);
-  return JSON.parse(readFileSync(join(dir, "v.json"), "utf8"));
-}
+import { LO, recalc } from "./lo";
 
 /** 사용자가 시트에 직접 입력한 값(일괄 계산 입력) */
 const raw = (origin: Origin, rows: (string | number)[][]): Block & { origin: Origin } => ({

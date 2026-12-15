@@ -3,7 +3,7 @@ import { applyTheme } from "./officeTheme";
 import { FIT_NAME, fit, limits } from "../core/iso286";
 import { initTools } from "./fitTools";
 import { initTabs } from "./tabs";
-import { stackTemplate } from "../core/stack";
+import { stackBlock } from "../core/toolBlocks";
 import { batchBlock, batchTemplate, fitBlock, manualBlock, type Cell } from "../core/sheetBlock";
 import { writeBlock } from "./sheetWrite";
 
@@ -62,17 +62,6 @@ async function guarded(task: () => Promise<string>) {
   }
 }
 
-async function writeAt(values: Cell[][], headerRows: number[] = []) {
-  await Excel.run(async (ctx) => {
-    const sel = ctx.workbook.getSelectedRange();
-    const target = sel.getCell(0, 0).getResizedRange(values.length - 1, values[0].length - 1);
-    target.values = values as (string | number | boolean)[][];
-    for (const r of headerRows) target.getRow(r).format.font.bold = true;
-    target.format.autofitColumns();
-    await ctx.sync();
-  });
-}
-
 function initOne() {
   const sel = $<HTMLSelectElement>("preset");
   sel.append(new Option("직접 입력", ""), ...PRESETS.map(([v, d]) => new Option(`${v}  (${d})`, v)));
@@ -99,24 +88,7 @@ function initStack() {
   $("btn-stack").addEventListener("click", () =>
     guarded(async () => {
       const n = Number($("st-n").value), d = Number($("st-d").value);
-      const t = stackTemplate(n, d);
-      await Excel.run(async (ctx) => {
-        const sel = ctx.workbook.getSelectedRange();
-        const target = sel.getCell(0, 0).getResizedRange(t.length - 1, t[0].length - 1);
-        target.formulasR1C1 = t as (string | number)[][];
-        const head = (r: number) => {
-          const row = target.getRow(r);
-          row.format.font.bold = true;
-          row.format.fill.color = "#1F3A5F";
-          row.format.font.color = "#FFFFFF";
-        };
-        head(0);
-        head(n + 3);
-        target.getRow(n + 1).format.font.bold = true;
-        target.getCell(1, 2).getResizedRange(n - 1, 2).format.fill.color = "#FFF8E1";
-        target.format.autofitColumns();
-        await ctx.sync();
-      });
+      await writeBlock((o) => stackBlock(o, n, d), { next: "below" });
       return `누적공차 표를 만들었습니다(${n}행). 노란 칸에 치수·공차를 입력하세요.`;
     }),
   );
@@ -167,7 +139,7 @@ initManual();
 initOne();
 initBatch();
 initStack();
-initTools((rows) => writeAt(rows.map((r) => [r[0], r[1]]), [0]), setStatus);
+initTools(setStatus);
 
 Office.onReady((info) => {
   applyTheme();
