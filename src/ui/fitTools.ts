@@ -1,31 +1,9 @@
-import { FIT_NAME } from "../core/iso286";
-import { evaluatePosition, manualFit, material, type Feature, type Modifier } from "../core/material";
+import { evaluatePosition, material, type Feature, type Modifier } from "../core/material";
 import { angleToLinear, fromLimits, linearToAngle, squareToCircle, toDms, toSymmetric, type LengthBase } from "../core/convert";
 import { fixed, floating, type FixedMode } from "../core/fastener";
 import { baseFree, baseWall, chainFree, chainWall, gdtAssembly, verdict, type FreeResult, type Range, type WallResult } from "../core/holepin";
 import { field, fmt, mountTool, num, readSizeTol, row, select, signed, sizeTolInput, val, type Tool } from "./tools";
 
-const clr = (v: number, pos: string, neg: string) => (v >= 0 ? [pos, fmt(v)] : [neg, fmt(-v)]) as [string, string];
-
-const manual: Tool = {
-  id: "manual",
-  title: "수동 끼워맞춤",
-  build: () => [sizeTolInput("mh", "구멍 기준 크기(mm)", "25", "0.021"), sizeTolInput("ms", "축 기준 크기(mm)", "25", "0.007")],
-  compute() {
-    const f = manualFit(readSizeTol("mh"), readSizeTol("ms"));
-    return {
-      headline: FIT_NAME[f.type],
-      tone: f.type === "clearance" ? "good" : f.type === "interference" ? "bad" : "ok",
-      rows: [
-        ["구멍(mm)", `${fmt(f.hole.min)} ~ ${fmt(f.hole.max)}`],
-        ["축(mm)", `${fmt(f.shaft.min)} ~ ${fmt(f.shaft.max)}`],
-        clr(f.maxClearance, "최대 틈새(mm)", "최소 죔새(mm)"),
-        clr(f.minClearance, "최소 틈새(mm)", "최대 죔새(mm)"),
-      ],
-    };
-  },
-  note: "최대 틈새 = 최대 구멍 − 최소 축, 최소 틈새 = 최소 구멍 − 최대 축. 음수는 죔새.",
-};
 
 const FEATURES: [string, string][] = [["hole", "구멍(내측 형체)"], ["pin", "핀·축(외측 형체)"]];
 const MODS: [string, string][] = [["MMC", "MMC Ⓜ"], ["LMC", "LMC Ⓛ"], ["RFS", "RFS(기호 없음)"]];
@@ -280,7 +258,6 @@ const hpGdt: Tool = {
 };
 
 export const TOOL_TABS: { tab: string; tools: Tool[] }[] = [
-  { tab: "manual", tools: [manual] },
   { tab: "material", tools: [mat, pos] },
   { tab: "convert", tools: [symTool, limTool, sqTool, angTool] },
   { tab: "fastener", tools: [floatTool, fixedTool] },

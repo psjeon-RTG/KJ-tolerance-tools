@@ -4,7 +4,8 @@ import { FIT_NAME, fit, limits } from "../core/iso286";
 import { initTools } from "./fitTools";
 import { initTabs } from "./tabs";
 import { stackTemplate } from "../core/stack";
-import { computeBatch, fitReport, HEADERS, type Cell } from "../core/fitBatch";
+import { batchBlock, batchTemplate, fitBlock, manualBlock, type Cell } from "../core/sheetBlock";
+import { writeBlock } from "./sheetWrite";
 
 const $ = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T;
 
@@ -87,8 +88,9 @@ function initOne() {
   $("btn-write").addEventListener("click", () =>
     guarded(async () => {
       const size = Number($("size").value.replace(/[Øø\s]/g, ""));
-      await writeAt(fitReport(size, $("hole").value.trim(), $("shaft").value.trim()), [0]);
-      return "선택한 셀에 결과 표를 썼습니다.";
+      const hole = $("hole").value.trim(), shaft = $("shaft").value.trim();
+      await writeBlock((o) => fitBlock(o, size, hole, shaft), { next: "below" });
+      return `Ø${size} ${hole}/${shaft} 블록을 만들었습니다.`;
     }),
   );
 }
@@ -120,34 +122,34 @@ function initStack() {
   );
 }
 
+function initManual() {
+  $("btn-manual").addEventListener("click", () =>
+    guarded(async () => {
+      await writeBlock((o) => manualBlock(o), { next: "below" });
+      return "블록을 만들었습니다. 노란 칸에 치수·공차를 입력하세요.";
+    }),
+  );
+}
+
 function initBatch() {
   $("btn-template").addEventListener("click", () =>
     guarded(async () => {
-      await writeAt(
-        [["치수(mm)", "구멍", "축", ...HEADERS.fit], [25, "H7", "g6", ...Array(7).fill("")], [40, "H7", "p6", ...Array(7).fill("")]],
-        [0],
-      );
+      await writeBlock(() => batchTemplate(), { next: "stay" });
       return "양식을 만들었습니다. 치수·구멍·축 3열을 선택하고 [선택 영역 일괄 계산]을 누르세요.";
     }),
   );
   $("btn-batch").addEventListener("click", () =>
     guarded(async () => {
-      let msg = "";
-      await Excel.run(async (ctx) => {
-        const sel = ctx.workbook.getSelectedRange();
-        sel.load(["values", "rowCount", "columnCount"]);
-        await ctx.sync();
-        if (sel.rowCount > 5000) throw new Error("한 번에 5,000행까지 계산합니다.");
-        const res = computeBatch(sel.values as Cell[][]);
-        const out = sel.getOffsetRange(0, sel.columnCount).getResizedRange(0, res.rows[0].length - sel.columnCount);
-        out.values = res.rows as (string | number | boolean)[][];
-        if (typeof sel.values[0][0] === "string" && Number.isNaN(Number(String(sel.values[0][0]).replace(/[Øø\s]/g, ""))))
-          out.getRow(0).format.font.bold = true;
-        out.format.autofitColumns();
-        await ctx.sync();
-        msg = `${sel.rowCount}행 계산 완료` + (res.errors ? ` (오류 ${res.errors}행: 해당 행 메시지 확인)` : ".");
-      });
-      return msg;
+      let errors = 0;
+      const { rows } = await writeBlock(
+        (o, sel) => {
+          const r = batchBlock(o, sel.values as Cell[][]);
+          errors = r.errors;
+          return r.block;
+        },
+        { readSelection: true, next: "stay" },
+      );
+      return `${rows}행 계산 완료` + (errors ? ` (오류 ${errors}행: 해당 행 메시지 확인)` : ".");
     }),
   );
 }
@@ -155,6 +157,7 @@ function initBatch() {
 $("version").textContent = `v${__APP_VERSION__}`;
 initTabs();
 applyTheme();
+initManual();
 initOne();
 initBatch();
 initStack();
