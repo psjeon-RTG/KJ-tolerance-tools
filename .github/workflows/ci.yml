@@ -13,6 +13,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # 시트 블록 수식을 LibreOffice로 재계산해 계산 엔진 값과 대조(test/sheetBlock.test.ts)
+      - name: LibreOffice·openpyxl 설치
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends libreoffice-calc-nogui python3-openpyxl
       - run: npm run typecheck
       - run: npm test
       - run: npm run build

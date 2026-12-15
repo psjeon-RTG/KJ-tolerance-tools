@@ -1,5 +1,7 @@
 /** 계산 도구 공통 틀: 입력 → 결과 표(라벨·값) → 선택한 셀에 쓰기 */
 import type { SizeTol } from "../core/material";
+import type { Block, Origin } from "../core/sheetBlock";
+import { writeBlock } from "./sheetWrite";
 
 export type Row = [string, string | number];
 export interface ToolResult {
@@ -72,13 +74,15 @@ export interface Tool {
   title: string;
   build(): Node[];
   compute(): ToolResult;
+  /** 작업창 입력값으로 채운 시트 블록 */
+  block?: (o: Origin) => Block;
   note?: string;
 }
 
 /** 도구를 섹션에 붙이고 입력 때마다 다시 계산 */
-export function mountTool(container: HTMLElement, tool: Tool, write: (rows: (string | number)[][]) => Promise<void>, setStatus: (m: string, k?: "ok" | "err") => void) {
+export function mountTool(container: HTMLElement, tool: Tool, setStatus: (m: string, k?: "ok" | "err") => void) {
   const out = h("div", { className: "tool-out" });
-  const btn = h("button", { className: "primary", textContent: "선택한 셀에 결과 쓰기" });
+  const btn = h("button", { className: "primary", textContent: "선택한 셀에 계산 블록 만들기" });
   const sec = h("div", { className: "tool", id: `tool-${tool.id}` }, h("h2", { textContent: tool.title }), ...tool.build(), out, btn);
   if (tool.note) sec.append(h("p", { className: "muted", textContent: tool.note }));
   container.append(sec);
@@ -100,8 +104,8 @@ export function mountTool(container: HTMLElement, tool: Tool, write: (rows: (str
   btn.addEventListener("click", async () => {
     if (!last) return setStatus("입력을 먼저 확인하세요.", "err");
     try {
-      await write([[tool.title, last.headline], ...last.rows]);
-      setStatus("선택한 셀에 결과를 썼습니다.", "ok");
+      await writeBlock((o) => tool.block!(o), { next: "below" });
+      setStatus(`${tool.title} 블록을 만들었습니다. 노란 칸을 고치면 수식으로 다시 계산됩니다.`, "ok");
     } catch (e) {
       setStatus("오류: " + (e instanceof Error ? e.message : String(e)), "err");
     }

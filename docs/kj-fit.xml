@@ -5,7 +5,7 @@
            xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
            xsi:type="TaskPaneApp">
   <Id>736df26d-b173-4923-aeb6-286f5dd6fb2c</Id>
-  <Version>0.12.1.0</Version>
+  <Version>0.13.0.0</Version>
   <ProviderName>Kwangjin</ProviderName>
   <DefaultLocale>ko-KR</DefaultLocale>
   <DisplayName DefaultValue="KJ Fit Studio"/>
@@ -41,6 +41,22 @@
                   <bt:Image size="32" resid="Icon.fit.32"/>
                   <bt:Image size="80" resid="Icon.fit.80"/>
                 </Icon>
+                <Control xsi:type="Button" id="KJFit.B.manual">
+                  <Label resid="B.manual.Label"/>
+                  <Supertip>
+                    <Title resid="B.manual.Label"/>
+                    <Description resid="B.manual.Tip"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.manual.16"/>
+                    <bt:Image size="32" resid="Icon.manual.32"/>
+                    <bt:Image size="80" resid="Icon.manual.80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>KJFit.Taskpane</TaskpaneId>
+                    <SourceLocation resid="Url.manual"/>
+                  </Action>
+                </Control>
                 <Control xsi:type="Button" id="KJFit.B.one">
                   <Label resid="B.one.Label"/>
                   <Supertip>
@@ -71,22 +87,6 @@
                   <Action xsi:type="ShowTaskpane">
                     <TaskpaneId>KJFit.Taskpane</TaskpaneId>
                     <SourceLocation resid="Url.batch"/>
-                  </Action>
-                </Control>
-                <Control xsi:type="Button" id="KJFit.B.manual">
-                  <Label resid="B.manual.Label"/>
-                  <Supertip>
-                    <Title resid="B.manual.Label"/>
-                    <Description resid="B.manual.Tip"/>
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="Icon.manual.16"/>
-                    <bt:Image size="32" resid="Icon.manual.32"/>
-                    <bt:Image size="80" resid="Icon.manual.80"/>
-                  </Icon>
-                  <Action xsi:type="ShowTaskpane">
-                    <TaskpaneId>KJFit.Taskpane</TaskpaneId>
-                    <SourceLocation resid="Url.manual"/>
                   </Action>
                 </Control>
               </Group>

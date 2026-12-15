@@ -3,8 +3,9 @@ import { applyTheme } from "./officeTheme";
 import { FIT_NAME, fit, limits } from "../core/iso286";
 import { initTools } from "./fitTools";
 import { initTabs } from "./tabs";
-import { stackTemplate } from "../core/stack";
-import { computeBatch, fitReport, HEADERS, type Cell } from "../core/fitBatch";
+import { stackBlock } from "../core/toolBlocks";
+import { batchBlock, batchTemplate, fitBlock, manualBlock, type Cell } from "../core/sheetBlock";
+import { writeBlock } from "./sheetWrite";
 
 const $ = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T;
 
@@ -61,17 +62,6 @@ async function guarded(task: () => Promise<string>) {
   }
 }
 
-async function writeAt(values: Cell[][], headerRows: number[] = []) {
-  await Excel.run(async (ctx) => {
-    const sel = ctx.workbook.getSelectedRange();
-    const target = sel.getCell(0, 0).getResizedRange(values.length - 1, values[0].length - 1);
-    target.values = values as (string | number | boolean)[][];
-    for (const r of headerRows) target.getRow(r).format.font.bold = true;
-    target.format.autofitColumns();
-    await ctx.sync();
-  });
-}
-
 function initOne() {
   const sel = $<HTMLSelectElement>("preset");
   sel.append(new Option("직접 입력", ""), ...PRESETS.map(([v, d]) => new Option(`${v}  (${d})`, v)));
@@ -87,8 +77,9 @@ function initOne() {
   $("btn-write").addEventListener("click", () =>
     guarded(async () => {
       const size = Number($("size").value.replace(/[Øø\s]/g, ""));
-      await writeAt(fitReport(size, $("hole").value.trim(), $("shaft").value.trim()), [0]);
-      return "선택한 셀에 결과 표를 썼습니다.";
+      const hole = $("hole").value.trim(), shaft = $("shaft").value.trim();
+      await writeBlock((o) => fitBlock(o, size, hole, shaft), { next: "below" });
+      return `Ø${size} ${hole}/${shaft} 블록을 만들었습니다.`;
     }),
   );
 }
@@ -97,25 +88,23 @@ function initStack() {
   $("btn-stack").addEventListener("click", () =>
     guarded(async () => {
       const n = Number($("st-n").value), d = Number($("st-d").value);
-      const t = stackTemplate(n, d);
-      await Excel.run(async (ctx) => {
-        const sel = ctx.workbook.getSelectedRange();
-        const target = sel.getCell(0, 0).getResizedRange(t.length - 1, t[0].length - 1);
-        target.formulasR1C1 = t as (string | number)[][];
-        const head = (r: number) => {
-          const row = target.getRow(r);
-          row.format.font.bold = true;
-          row.format.fill.color = "#1F3A5F";
-          row.format.font.color = "#FFFFFF";
-        };
-        head(0);
-        head(n + 3);
-        target.getRow(n + 1).format.font.bold = true;
-        target.getCell(1, 2).getResizedRange(n - 1, 2).format.fill.color = "#FFF8E1";
-        target.format.autofitColumns();
-        await ctx.sync();
-      });
+      await writeBlock((o) => stackBlock(o, n, d), { next: "below" });
       return `누적공차 표를 만들었습니다(${n}행). 노란 칸에 치수·공차를 입력하세요.`;
+    }),
+  );
+}
+
+function initManual() {
+  $("btn-manual").addEventListener("click", () =>
+    guarded(async () => {
+      const n = (id: string) => {
+        const v = Number($(id).value.replace(/[Øø±+\s]/g, "").replace("−", "-"));
+        if (!Number.isFinite(v)) throw new Error("치수·공차를 숫자로 입력하세요.");
+        return v;
+      };
+      const inp = { hole: { size: n("mh-n"), lower: n("mh-l"), upper: n("mh-u") }, shaft: { size: n("ms-n"), lower: n("ms-l"), upper: n("ms-u") } };
+      await writeBlock((o) => manualBlock(o, inp), { next: "below" });
+      return "블록을 만들었습니다. 값은 시트의 노란 칸에서 바로 고칠 수 있습니다.";
     }),
   );
 }
@@ -123,31 +112,22 @@ function initStack() {
 function initBatch() {
   $("btn-template").addEventListener("click", () =>
     guarded(async () => {
-      await writeAt(
-        [["치수(mm)", "구멍", "축", ...HEADERS.fit], [25, "H7", "g6", ...Array(7).fill("")], [40, "H7", "p6", ...Array(7).fill("")]],
-        [0],
-      );
+      await writeBlock(() => batchTemplate(), { next: "stay" });
       return "양식을 만들었습니다. 치수·구멍·축 3열을 선택하고 [선택 영역 일괄 계산]을 누르세요.";
     }),
   );
   $("btn-batch").addEventListener("click", () =>
     guarded(async () => {
-      let msg = "";
-      await Excel.run(async (ctx) => {
-        const sel = ctx.workbook.getSelectedRange();
-        sel.load(["values", "rowCount", "columnCount"]);
-        await ctx.sync();
-        if (sel.rowCount > 5000) throw new Error("한 번에 5,000행까지 계산합니다.");
-        const res = computeBatch(sel.values as Cell[][]);
-        const out = sel.getOffsetRange(0, sel.columnCount).getResizedRange(0, res.rows[0].length - sel.columnCount);
-        out.values = res.rows as (string | number | boolean)[][];
-        if (typeof sel.values[0][0] === "string" && Number.isNaN(Number(String(sel.values[0][0]).replace(/[Øø\s]/g, ""))))
-          out.getRow(0).format.font.bold = true;
-        out.format.autofitColumns();
-        await ctx.sync();
-        msg = `${sel.rowCount}행 계산 완료` + (res.errors ? ` (오류 ${res.errors}행: 해당 행 메시지 확인)` : ".");
-      });
-      return msg;
+      let errors = 0;
+      const { rows } = await writeBlock(
+        (o, sel) => {
+          const r = batchBlock(o, sel.values as Cell[][]);
+          errors = r.errors;
+          return r.block;
+        },
+        { readSelection: true, next: "stay" },
+      );
+      return `${rows}행 계산 완료` + (errors ? ` (오류 ${errors}행: 해당 행 메시지 확인)` : ".");
     }),
   );
 }
@@ -155,10 +135,11 @@ function initBatch() {
 $("version").textContent = `v${__APP_VERSION__}`;
 initTabs();
 applyTheme();
+initManual();
 initOne();
 initBatch();
 initStack();
-initTools((rows) => writeAt(rows.map((r) => [r[0], r[1]]), [0]), setStatus);
+initTools(setStatus);
 
 Office.onReady((info) => {
   applyTheme();
