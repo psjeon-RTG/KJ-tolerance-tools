@@ -16,9 +16,14 @@ export async function writeBlock(
   await Excel.run(async (ctx) => {
     const sheet = ctx.workbook.worksheets.getActiveWorksheet();
     const sel = ctx.workbook.getSelectedRange();
-    sel.load(opt.readSelection ? ["rowIndex", "columnIndex", "rowCount", "values"] : ["rowIndex", "columnIndex"]);
+    sel.load(["rowIndex", "columnIndex", "rowCount"]);
     await ctx.sync();
+    // 열 전체 선택 등으로 값이 너무 많으면 읽기 전에 막는다
     if (opt.readSelection && sel.rowCount > 5000) throw new Error("한 번에 5,000행까지 계산합니다.");
+    if (opt.readSelection) {
+      sel.load("values");
+      await ctx.sync();
+    }
     const o: Origin = { row: sel.rowIndex, col: sel.columnIndex };
     const block = make(o, { values: opt.readSelection ? sel.values : [] });
     const nRows = block.cells.length;
@@ -27,6 +32,9 @@ export async function writeBlock(
     while (c0 < width && block.cells.every((r) => !r[c0])) c0++;
     const nCols = width - c0;
     const rect = sheet.getRangeByIndexes(o.row, o.col + c0, nRows, nCols);
+    // 같은 자리에 다시 만들 때: 예전 병합·조건부 서식이 남아 있으면 쓰기가 실패하거나 색이 겹친다
+    rect.unmerge();
+    rect.conditionalFormats.clearAll();
     rect.formulas = block.cells.map((r) => Array.from({ length: nCols }, (_, j) => r[c0 + j]?.v ?? ""));
     rect.format.font.name = "맑은 고딕";
     rect.format.font.size = 10;

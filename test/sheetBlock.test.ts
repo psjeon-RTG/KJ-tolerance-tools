@@ -32,6 +32,10 @@ describe("시트 블록 구조", () => {
     expect(block.cells[2].every((c) => c === null)).toBe(true);
     expect(String(block.cells[3][3]!.v)).toMatch(/^오류/);
   });
+  it("일괄: 치수가 글자(Ø25)면 수식에 숫자를 직접 넣는다", () => {
+    const { block } = batchBlock({ row: 0, col: 0 }, [["Ø25", "H7", "g6"]]);
+    expect(block.cells[0][7]).toMatchObject({ v: "=25+D1" });
+  });
   it("서식 구간 묶기", () => {
     const runs = styleRuns(manualBlock({ row: 0, col: 0 }));
     expect(runs.find((r) => r.col === 1 && r.row === 2)).toMatchObject({ kind: "input", rows: 2 });

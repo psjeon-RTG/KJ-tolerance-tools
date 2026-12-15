@@ -173,7 +173,8 @@ export function batchBlock(o: Origin, values: Cell[][]): { block: Block; errors:
     if (r.every((c) => str(c) === "")) return empty();
     const size = num(r[0]);
     if (i === 0 && Number.isNaN(size)) return [...out, ...BATCH_HEADERS[mode].map((v) => ({ v, k: "head" as Kind }))];
-    const S = a(i, 0);
+    // 치수 셀이 글자(예: "Ø25")면 수식이 #VALUE! 가 되므로 그 행은 읽은 숫자를 수식에 직접 넣는다
+    const S = typeof r[0] === "number" ? a(i, 0) : String(size);
     try {
       if (mode === "tol") {
         const d = tolerance(size, str(r[1]));
