@@ -17,8 +17,7 @@ jobs:
       - name: LibreOffice·openpyxl 설치
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends libreoffice-calc-nogui
-          pip install -q openpyxl
+          sudo apt-get install -y -q --no-install-recommends libreoffice-calc-nogui python3-openpyxl
       - run: npm run typecheck
       - run: npm test
       - run: npm run build

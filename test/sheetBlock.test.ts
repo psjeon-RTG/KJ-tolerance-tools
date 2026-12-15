@@ -52,7 +52,7 @@ const has = (cmd: string, args: string[]) => {
     return false;
   }
 };
-const LO = has("soffice", ["--version"]) && has("python3", ["-c", "import openpyxl"]);
+const LO = has("soffice", ["--version"]) && has("python3", ["-I", "-c", "import openpyxl"]);
 
 interface Sheet { name: string; widths?: number[]; blocks: (Block & { origin: Origin })[] }
 
