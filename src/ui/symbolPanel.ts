@@ -1,5 +1,5 @@
 import { SPECIAL_SYMBOLS } from "../core/datumSymbol";
-import { insertHexSymbol, insertSymbolText } from "../ppt/fcfShapes";
+import { insertHexSymbol, insertNumberCircles, insertSymbolText } from "../ppt/fcfShapes";
 import { $, el, run, shared, type SetStatus } from "./shared";
 
 export function initSymbolPanel(setStatus: SetStatus, officeReady: boolean) {
@@ -21,5 +21,16 @@ export function initSymbolPanel(setStatus: SetStatus, officeReady: boolean) {
       );
       return b;
     }))]),
+  );
+
+  const btn = $<HTMLButtonElement>("num-insert");
+  btn.disabled = !officeReady;
+  btn.addEventListener("click", () =>
+    run("#tab-symbol", setStatus, async () => {
+      const n = Number($("num-count").value);
+      const d = Number($("num-dia").value);
+      await insertNumberCircles(n, d, shared.style);
+      return `원형 번호 1~${n}(지름 ${d} mm)을 슬라이드 가운데에 넣었습니다.`;
+    }),
   );
 }
