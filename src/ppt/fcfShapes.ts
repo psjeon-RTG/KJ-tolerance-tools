@@ -27,6 +27,7 @@ import {
 } from "../core/datumSymbol";
 import { LINE_W, datumFeaturePrims, datumTargetPrims, lineBars, needsRotation, normalize, rotationFor, type Prim } from "../core/annot";
 import { layoutFcf, placeNew, type Item, type Rect } from "../core/layout";
+import { layoutNumberCircles } from "../core/numberCircles";
 
 export const GROUP_NAME = "KJ_FCF";
 const CELL_PREFIX = "KJ_FCF:";
@@ -450,5 +451,37 @@ export async function insertSymbolText(glyph: string, style: DrawStyle = DEFAULT
     s.textFrame.textRange.font.color = "#000000";
     await context.sync();
     return "textbox";
+  });
+}
+
+/**
+ * 분해도용 원형 번호 1~count를 슬라이드 가운데에 삽입.
+ * 번호마다 원 도형 1개(글자 포함)라 하나씩 끌어 배치 가능. 배경 없음·검정 선·검정 글자.
+ */
+export async function insertNumberCircles(count: number, diameterMm: number, style: DrawStyle = DEFAULT_STYLE): Promise<void> {
+  await PowerPoint.run(async (context) => {
+    const slide = await currentSlide(context);
+    const items = layoutNumberCircles(count, diameterMm, await slideSize(context));
+    for (const c of items) {
+      const s = slide.shapes.addGeometricShape(PowerPoint.GeometricShapeType.ellipse, { left: c.left, top: c.top, width: c.size, height: c.size });
+      s.name = `KJ_NUM:${c.n}`;
+      s.fill.clear();
+      s.lineFormat.color = "#000000";
+      s.lineFormat.weight = LINE_W;
+      const tf = s.textFrame;
+      tf.leftMargin = 0;
+      tf.rightMargin = 0;
+      tf.topMargin = 0;
+      tf.bottomMargin = 0;
+      tf.wordWrap = false;
+      tf.autoSizeSetting = PowerPoint.ShapeAutoSize.autoSizeNone;
+      tf.verticalAlignment = PowerPoint.TextVerticalAlignment.middleCentered;
+      tf.textRange.text = String(c.n);
+      tf.textRange.paragraphFormat.horizontalAlignment = PowerPoint.ParagraphHorizontalAlignment.center;
+      tf.textRange.font.name = style.font;
+      tf.textRange.font.size = c.fontSize;
+      tf.textRange.font.color = "#000000";
+    }
+    await context.sync();
   });
 }
